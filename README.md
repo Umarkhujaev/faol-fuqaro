@@ -4,9 +4,16 @@
 
 Fuqaro maishiy muammoni (oqova suv, quvur yorilishi, singan daraxt, uzilgan sim, chuqur yo‘l…) surat va joylashuv bilan yuboradi. Tizim hududni o‘zi aniqlaydi, murojaatni mas’ul tashkilotga muddat bilan yo‘naltiradi. Murojaat tashkilot «bajarildi» deganda emas, **fuqaro natijani ko‘rib tasdiqlaganda** yopiladi.
 
-- 🌐 Veb-portal (namoyish): https://markazcrm.uz/faolfuqaro/
-- 📱 Mobil ilova prototipi: https://markazcrm.uz/faolfuqaro/ilova.html
-- 🤖 Telegram bot: [@faolfuqaro_bot](https://t.me/faolfuqaro_bot)
+| Mahsulot | Manzil |
+|---|---|
+| 🌐 Veb-portal | https://umarkhujaev.github.io/faol-fuqaro/ |
+| 📱 Mobil ilova (PWA — telefonga o‘rnatiladi) | https://umarkhujaev.github.io/faol-fuqaro/ilova.html |
+| 🤖 Telegram bot | https://t.me/faolfuqaro_bot |
+| 💻 Dastur kodi | https://github.com/Umarkhujaev/faol-fuqaro |
+
+Zaxira manzil: https://markazcrm.uz/faolfuqaro/
+
+**Ilovani o‘rnatish:** telefonda ilova manzilini oching → Android/Chrome’da «📲 Ilovani telefonga o‘rnatish» tugmasi yoki menyudagi «Bosh ekranga qo‘shish»; iPhone/Safari’da «Ulashish» → «Bosh ekranga qo‘shish».
 
 > Veb-portal va ilovadagi raqamlar — namunaviy ma’lumotlar. Haqiqiy murojaatlar Telegram bot orqali qabul qilinadi.
 
@@ -61,6 +68,7 @@ db.py           SQLite bazasi
 card.py         Murojaat kartochkasi rasmi (Pillow)
 panel.py        Veb-panel (aiohttp): web/ ni beradi va jonli ma’lumot uzatadi
 web/            Veb-portal va mobil ilova prototipi (HTML/CSS/JS)
+                (GitHub Pages versiyasi — gh-pages tarmog‘ida, PWA bilan)
 assets/, fonts/ Bot va guruh rasmlari, shriftlar
 tests/          Avtomatik sinovlar
 docs/BOT.md     Bot va guruhni sozlash bo‘yicha to‘liq qo‘llanma

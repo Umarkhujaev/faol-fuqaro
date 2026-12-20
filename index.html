@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faol Fuqaro — fuqarolar nazorati platformasi</title>
+<meta name="claude:search" content="Faol Fuqaro is a civic issue reporting platform for Uzbekistan: a public portal with a live problem map, statistics, regulation and legislation pages, plus role dashboards for a city situation center, utility organizations with a kanban board of reports, and public oversight for journalists and prosecutors. Residents report sewage overflows, burst pipes, fallen trees, downed power lines, stray dogs, potholes and flooding with GPS-stamped photos and earn Green points. Premium dark-navy and violet SaaS look, similar to FixMyStreet or a smart-city dashboard.">
+<link rel="stylesheet" href="vendor/icons.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/web.css">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+</head>
+<body>
+
+<!-- ================= PORTAL ================= -->
+<div id="portal">
+<aside class="pside" id="pside" aria-label="Asosiy menyu">
+  <div class="ps-top"><a class="brand" href="#home" data-brand="fuqarolar nazorati platformasi"></a><button class="ps-x" data-a="navclose" aria-label="Menyuni yopish"><i class="ti ti-x"></i></button></div>
+  <nav class="ps-nav" id="pnav">
+    <h6>Platforma</h6>
+    <a href="#home"><i class="ti ti-home-2"></i>Bosh sahifa</a>
+    <a href="#xarita"><i class="ti ti-map-2"></i>Xarita</a>
+    <a href="#lenta"><i class="ti ti-layout-list"></i>Fuqarolar lentasi</a>
+    <a href="#imtiyozlar"><i class="ti ti-gift"></i>Imtiyozlar</a>
+    <a href="#statistika"><i class="ti ti-chart-bar"></i>Ochiq statistika</a>
+    <h6>Hujjatlar</h6>
+    <a href="#nizom"><i class="ti ti-file-certificate"></i>Nizom</a>
+    <a href="#qonunchilik"><i class="ti ti-scale"></i>Qonunchilik</a>
+    <a href="#maxfiylik"><i class="ti ti-shield-lock"></i>Maxfiylik</a>
+    <h6>Ilova va bot</h6>
+    <a href="ilova.html"><i class="ti ti-device-mobile"></i>Mobil ilova</a>
+    <a href="https://t.me/faolfuqaro_bot" target="_blank" rel="noopener"><i class="ti ti-brand-telegram"></i>Telegram bot<i class="ti ti-arrow-up-right ext"></i></a>
+  </nav>
+  <div class="ps-foot">
+    <a class="ps-cta" href="https://t.me/faolfuqaro_bot?start=murojaat" target="_blank" rel="noopener"><span><i class="ti ti-camera-plus"></i></span><div><b>Murojaat yuborish</b><small>Telegram bot orqali</small></div><i class="ti ti-arrow-up-right"></i></a>
+    <a class="btn btn-p ps-login" href="#kirish"><i class="ti ti-login-2"></i>Kabinetga kirish</a>
+    <div class="ps-row"><div class="lang"><b class="on">O'z</b><b>Ўз</b><b>Ру</b></div><span id="uibtn1"></span></div>
+  </div>
+</aside>
+<div class="ps-bg" data-a="navclose"></div>
+<div class="pmain">
+<header class="pbar"><button class="iconb" data-a="navopen" aria-label="Menyuni ochish"><i class="ti ti-menu-2"></i></button><a class="brand" href="#home" data-brand=""></a><a class="iconb" href="#kirish" aria-label="Kirish"><i class="ti ti-user-circle"></i></a></header>
+
+<!-- HOME -->
+<main id="v-home" class="view">
+  <section class="hx"><div class="wrap">
+    <div class="hx-l">
+      <span class="kick">Fuqarolar va mas'ul tashkilotlar uchun yagona platforma</span>
+      <h1>Ko'chadagi muammo — mas'ul tashkilotda, <span>muddat bilan</span></h1>
+      <p class="lead">Fuqaro surat va joylashuv bilan xabar beradi. Tizim murojaatni mas'ul tashkilotga belgilangan muddat bilan yuboradi. Ish bajarilganini fuqaroning o'zi tasdiqlaydi.</p>
+      <div class="cta"><a class="btn btn-tg btn-lg" href="https://t.me/faolfuqaro_bot?start=murojaat" target="_blank" rel="noopener"><i class="ti ti-brand-telegram"></i>Telegram botda murojaat</a><a class="btn btn-s btn-lg" href="ilova.html"><i class="ti ti-device-mobile"></i>Mobil ilova</a></div>
+      <ul class="hx-ok"><li><i class="ti ti-clock-check"></i><span><b>Mas'ul va muddat</b>har bir toifa uchun nizomda belgilangan</span></li><li><i class="ti ti-circle-check"></i><span><b>Natijani fuqaro tasdiqlaydi</b>tashkilot o'zi yopa olmaydi</span></li><li><i class="ti ti-shield-lock"></i><span><b>Shaxsingiz yashirin</b>ism va telefon hech kimga ko'rinmaydi</span></li></ul>
+    </div>
+    <div class="hx-r">
+      <figure class="hx-ph" id="hxph"></figure>
+    </div>
+  </div></section>
+
+  <section class="sec tight"><div class="wrap"><div class="seasonbar" id="seasonBar"></div></div></section>
+
+  <section class="sec"><div class="wrap">
+    <div class="sh"><div><div class="k">Qanday ishlaydi</div><h2>Xabardan natijagacha — besh bosqich</h2></div><p>Har bir murojaatning mas'uli, muddati va holati ochiq. Murojaat fuqaro tasdiqlamaguncha yopilmaydi.</p></div>
+    <ol class="flow5">
+      <li><span class="ic"><i class="ti ti-urgent"></i></span><b>Xavfni ajratish</b><p>Hayotga xavf bo'lsa, ilova darhol 101, 103, 104, 112 raqamlariga yo'naltiradi.</p></li>
+      <li><span class="ic"><i class="ti ti-camera"></i></span><b>Surat va joylashuv</b><p>Ikki surat va ixtiyoriy video. Joy va vaqt avtomatik yoziladi.</p></li>
+      <li><span class="ic"><i class="ti ti-scan"></i></span><b>Avtomatik tekshiruv</b><p>Toifa, surat sifati va yaqin atrofdagi takroriy murojaatlar tekshiriladi.</p></li>
+      <li><span class="ic"><i class="ti ti-building-community"></i></span><b>Mas'ul tashkilot</b><p>Muddat bilan qabul qiladi, brigada yuboradi, keyingi holat suratini yuklaydi.</p></li>
+      <li><span class="ic"><i class="ti ti-rosette-discount-check"></i></span><b>Fuqaro tasdig'i</b><p>Hal bo'lsa Yashil ball beriladi, bo'lmasa murojaat qayta ochiladi.</p></li>
+    </ol>
+  </div></section>
+
+  <section class="sec alt"><div class="wrap">
+    <div class="sh"><div><div class="k">Toifalar</div><h2>Qaysi muammolar qabul qilinadi</h2></div><p>Kartochkani bosing — Telegram bot shu toifa bilan murojaatni boshlaydi.</p></div>
+    <div class="cats" id="cats"></div>
+  </div></section>
+
+  <section class="sec"><div class="wrap">
+    <div class="sh"><div><div class="k">Qulayliklar</div><h2>Fuqaro uchun oddiy, tashkilot uchun shaffof</h2></div></div>
+    <div class="qgrid2" id="qulay"></div>
+  </div></section>
+
+  <section class="sec alt"><div class="wrap">
+    <div class="split2">
+      <div class="mapcard" id="homeMap"></div>
+      <div class="mtext"><div class="k">Respublika xaritasi</div><h2>Istalgan hudud — bir bosishda</h2><p>14 ta hudud va 199 ta tuman. Viloyatni tanlang, tumangacha yaqinlashtiring va har bir murojaatning holatini ko'ring. Hokimlik, tashkilot va jamoatchilik bir xil xaritaga qaraydi.</p>
+        <ul class="ticks"><li>Hudud va davr bo'yicha filtr</li><li>Kechikkan va shoshilinch murojaatlar alohida</li><li>Ko'cha darajasida yaqinlashtirish</li></ul>
+        <a class="btn btn-p" href="#xarita"><i class="ti ti-map-2"></i>Xaritani ochish</a><p class="sample" style="margin-top:12px">Xaritada namunaviy ma'lumotlar ko'rsatilgan.</p></div>
+    </div>
+  </div></section>
+
+  <section class="sec"><div class="wrap">
+    <div class="sh"><div><div class="k">Kabinetlar</div><h2>Bitta tizim — to'rt xil kabinet</h2></div><p>Har bir rol faqat o'z vakolatidagi ma'lumot va amallarni ko'radi.</p></div>
+    <div class="roles2">
+      <a class="rc" href="ilova.html"><span class="ic"><i class="ti ti-user-heart"></i></span><h3>Fuqaro</h3><p>Muammoni yuboradi, holatini kuzatadi, natijani tasdiqlaydi.</p><ul><li>Mobil ilova va Telegram bot</li><li>Yashil ball va imtiyozlar</li></ul><span class="go">Ilovani ochish<i class="ti ti-arrow-right"></i></span></a>
+      <a class="rc" href="#tashkilot"><span class="ic"><i class="ti ti-tool"></i></span><h3>Mas'ul tashkilot</h3><p>Qabul qiladi, brigadalarga taqsimlaydi, natijani surat bilan yopadi.</p><ul><li>Murojaatlar taxtasi va muddatlar</li><li>Brigadalar nazorati</li></ul><span class="go">Kabinetni ko'rish<i class="ti ti-arrow-right"></i></span></a>
+      <a class="rc" href="#markaz"><span class="ic"><i class="ti ti-device-desktop-analytics"></i></span><h3>Hokimlik</h3><p>Situatsion markaz: hududlar kesimida nazorat, eskalatsiya va reytinglar.</p><ul><li>Issiqlik xaritasi</li><li>Tashkilotlar muddat intizomi</li></ul><span class="go">Kabinetni ko'rish<i class="ti ti-arrow-right"></i></span></a>
+      <a class="rc" href="#nazorat"><span class="ic"><i class="ti ti-eye-check"></i></span><h3>Jamoatchilik nazorati</h3><p>OAV, bloggerlar va prokuratura uchun ochiq ma'lumot va kechikishlar.</p><ul><li>Anonim ma'lumot eksporti</li><li>Eskalatsiya bosqichlari</li></ul><span class="go">Kabinetni ko'rish<i class="ti ti-arrow-right"></i></span></a>
+    </div>
+  </div></section>
+
+  <section class="sec alt"><div class="wrap coin2">
+    <div>
+      <div class="k">Yashil ball</div><h2>Faollik qadrlanadi</h2>
+      <p class="mut" style="margin:10px 0 18px;max-width:520px">Murojaatingiz hal bo'lib, siz tasdiqlaganingizda ball tushadi. Ballni ilovada kommunal chegirma, transport, madaniyat va ekologik imtiyozlarga almashtirasiz.</p>
+      <div class="rules2"><div><b>+15–30</b><span>hal bo'lgan murojaat</span></div><div><b>+10</b><span>jamoatchilik tekshiruvi</span></div><div><b>+5</b><span>video bilan yuborish</span></div><div><b class="neg">−100</b><span>atayin yolg'on axborot</span></div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px"><a class="btn btn-p" href="#imtiyozlar"><i class="ti ti-gift"></i>Imtiyozlar</a><a class="btn btn-s" href="ilova.html#wallet"><i class="ti ti-wallet"></i>Ilovada ballarim</a></div>
+    </div>
+    <div><div class="rwds2" id="rwds"></div><p class="sample" style="margin-top:12px">Hamkorlar namunaviy. Kommunal chegirmalar hokimlik va korxonalar bilan kelishuvdan keyin ishlaydi.</p></div>
+  </div></section>
+
+  <section class="sec"><div class="wrap">
+    <div class="appsec">
+      <div>
+        <div class="k" style="color:#9fb2ff">Ilova va Telegram bot</div>
+        <h2 style="margin-top:8px">Murojaat — bir daqiqada</h2>
+        <p>Ilova xavfni tekshiradi, surat oladi, joyni o'zi aniqlaydi va holat o'zgarganda xabar beradi. Telegram'da esa hech narsa o'rnatmasdan yuborasiz.</p>
+        <div class="stores"><a class="store" href="ilova.html"><i class="ti ti-device-mobile"></i><span><small>Brauzerda</small><b>Ilovani ochish</b></span></a><a class="store" href="https://t.me/faolfuqaro_bot" target="_blank" rel="noopener"><i class="ti ti-brand-telegram"></i><span><small>Telegram</small><b>@faolfuqaro_bot</b></span></a></div>
+      </div>
+      <div class="phones"><div class="mph a"><div class="scr" id="ph1"></div></div><div class="mph b"><div class="scr" id="ph2"></div></div></div>
+    </div>
+  </div></section>
+
+  <section class="sec alt"><div class="wrap">
+    <div class="sh"><div><div class="k">Savol-javob</div><h2>Ko'p so'raladigan savollar</h2></div></div>
+    <div class="faq">
+      <details open><summary>Murojaatim qaysi tashkilotga boradi?</summary><p>Toifaga qarab avtomatik: oqova va suv — suv ta'minoti korxonasiga, singan daraxt — obodonlashtirish boshqarmasiga, elektr simi — hududiy elektr tarmoqlariga. To'liq ro'yxat Nizomning 4-bo'limida.</p></details>
+      <details><summary>Yong'in yoki tok urishi xavfi bo'lsa nima qilaman?</summary><p>Ariza yozmang. Birinchi savolga «Ha, xavf bor» deb javob bersangiz, ilova 101, 103, 104 va 112 raqamlarini chiqaradi. Platforma favqulodda xizmatlar o'rnini bosmaydi.</p></details>
+      <details><summary>Ismim tashkilotga yoki ochiq xaritaga chiqadimi?</summary><p>Yo'q. Ochiq xaritada faqat muammo, tuman va holat ko'rinadi. Suratlardagi yuz va avtomobil raqamlari xiralashtiriladi.</p></details>
+      <details><summary>Qanday kiraman?</summary><p>Telegram botda «Raqamni ulashish» tugmasini bosasiz, bot 6 xonali kod yuboradi. Kodni ilova yoki saytga kiritasiz. Parol va SMS kerak emas.</p></details>
+      <details><summary>Tashkilot «bajarildi» desa-yu, muammo qolsa-chi?</summary><p>«Hal bo'lmadi» tugmasini bosing. Murojaat qayta ochiladi, tashkilot reytingiga yoziladi va muddat o'tsa hokimlikka ko'tariladi.</p></details>
+    </div>
+  </div></section>
+
+  <section class="sec tight"><div class="wrap"><div class="cta-band"><div><h2>Mahallangizdagi muammoni bugun yuboring</h2><p>Telegram bot orqali — bir daqiqada, ariza va navbatsiz.</p></div><a class="btn btn-tg btn-lg" href="https://t.me/faolfuqaro_bot?start=murojaat" target="_blank" rel="noopener"><i class="ti ti-brand-telegram"></i>Botni ochish</a></div></div></section>
+</main>
+
+<!-- XARITA -->
+<main id="v-xarita" class="view" hidden>
+  <div class="mapwrap">
+    <div class="ctxbar pub" id="ctxP1"></div>
+    <aside class="flt">
+      <h3 style="font-size:20px">Murojaatlar xaritasi</h3>
+      <p class="sm mut" style="margin-top:6px"><i class="ti ti-shield-lock" style="color:var(--green)"></i> Arizachi shaxsi ko'rsatilmaydi · namuna ma'lumotlar.</p>
+      <h4>Holat</h4><div class="chips" id="fSt"></div>
+      <h4>Toifa</h4><div class="chips" id="fCat"></div>
+      <h4>Ro'yxat</h4><div class="feed" id="mapList"></div>
+    </aside>
+    <div class="mapcard" id="bigMap"></div>
+    <div class="det" id="mapDet"></div>
+  </div>
+</main>
+
+<!-- STATISTIKA -->
+<main id="v-statistika" class="view" hidden>
+  <div class="pagehead"><div class="wrap"><div class="crumbs">Bosh sahifa / Statistika</div><h1>Ochiq statistika</h1><p>Tashkilotlar faoliyati raqamlarda — istalgan hudud va davr bo'yicha. Platforma ishga tushgach, bu sahifa real ma'lumotlar bilan yangilanib boradi.</p><span class="demo-tag"><i class="ti ti-flask"></i>Namunaviy ma'lumotlar bilan ko'rinishi</span></div></div>
+  <div class="wrap" style="padding-top:22px;padding-bottom:70px;display:grid;gap:16px">
+    <div class="ctxbar pub" id="ctxP2"></div>
+    <div class="grid4" id="stK"></div>
+    <div class="g3"><div class="panel"><h3>Dinamika <span class="sample" id="stT"></span></h3><div id="stLine"></div><div class="lg" style="display:flex;gap:18px;margin-top:10px"><div><i style="background:#3D5AFE"></i>Kelib tushgan</div><div><i style="background:#22C55E"></i>Hal qilingan</div></div></div>
+    <div class="panel"><h3>Toifalar ulushi</h3><div class="dn" id="stDonut"></div></div></div>
+    <div class="grid2"><div class="panel" style="padding:0;overflow:hidden;min-height:440px;position:relative"><div id="stMap" style="position:absolute;inset:0"></div></div><div class="panel"><h3 id="stDT">Hududlar kesimida</h3><div id="stDist"></div></div></div>
+    <div class="grid2"><div class="panel"><h3>Fuqarolar bahosi</h3><div id="stRate"></div></div><div class="panel"><h3>Tashkilotlar reytingi</h3><div class="scroll" id="stOrg"></div></div></div>
+    <div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div><h3 style="margin:0 0 4px">Ochiq ma'lumotlar to'plami</h3><p class="mut sm">Anonimlashtirilgan JSON: toifa, tashkilot, holat, koordinata (100 m aniqlikda), muddatlar.</p></div><button class="btn btn-s" data-a="copyjson"><i class="ti ti-copy"></i>JSON'ni nusxalash</button></div>
+  </div>
+</main>
+
+<!-- NIZOM -->
+<main id="v-nizom" class="view" hidden>
+  <div class="pagehead"><div class="wrap"><div class="crumbs">Bosh sahifa / Nizom</div><h1>"Faol Fuqaro" platformasi nizomi</h1><p>Murojaat yuborish, ko'rib chiqish, tasdiqlash va rag'batlantirish tartibi.</p></div></div>
+  <div class="wrap doc">
+    <nav><a href="#n1">1. Umumiy qoidalar</a><a href="#n2">2. Foydalanuvchilar</a><a href="#n3">3. Favqulodda holatlar</a><a href="#n4">4. Toifalar va muddatlar</a><a href="#n5">5. Foto va video</a><a href="#n6">6. Ko'rib chiqish</a><a href="#n7">7. Tasdiqlash</a><a href="#n8">8. Yashil ball</a><a href="#n9">9. Taqiqlar</a><a href="#n10">10. Shaxsiy ma'lumotlar</a><a href="#n11">11. Jamoatchilik nazorati</a><a href="#n12">12. Xodimlarni rag'batlantirish</a></nav>
+    <article>
+      <p class="note"><i class="ti ti-alert-triangle"></i><span>Nizom loyihasi. Ishga tushirishdan oldin yurist va hamkor tashkilotlar bilan kelishiladi.</span></p>
+      <h2 id="n1">1. Umumiy qoidalar</h2>
+      <ol><li>"Faol Fuqaro" platformasi (bundan keyin — Platforma) fuqarolar aholi punktlaridagi maishiy va infratuzilma muammolari haqida xabar berishi, xabarni mas'ul tashkilotga yetkazish va muammo bartaraf etilishini jamoatchilik nazorati ostida kuzatish uchun xizmat qiladi.</li><li>Platforma mobil ilova, Telegram bot va veb-portaldan iborat. Tashkilotlar, hokimlik va jamoatchilik nazorati uchun alohida kabinetlar mavjud.</li><li>Platforma favqulodda xizmatlar (101, 102, 103, 104, 112) o'rnini bosmaydi.</li></ol>
+      <h2 id="n2">2. Foydalanuvchilar</h2>
+      <ol><li>Ro'yxatdan o'tish OneID orqali shaxsni tasdiqlash bilan amalga oshiriladi. Shaxsi tasdiqlanmagan xabar rasmiy murojaat hisoblanmaydi.</li><li>Bitta shaxs bitta hisobga ega bo'ladi.</li><li>Arizachining shaxsi ochiq xaritada ko'rsatilmaydi; tashkilotga faqat ko'rib chiqish uchun zarur ma'lumot beriladi.</li></ol>
+      <h2 id="n3">3. Favqulodda holatlar</h2>
+      <p>Har bir murojaatdan oldin ilova "Hozir kimningdir hayoti yoki sog'lig'iga xavf bormi?" deb so'raydi. "Ha" javobida ariza ochilmaydi:</p>
+      <div class="scroll"><table><thead><tr><th>Holat</th><th>Raqam</th><th>Ko'rsatma</th></tr></thead><tbody>
+      <tr><td>Yong'in, tutun</td><td><b>101</b></td><td>Binodan chiqing, liftdan foydalanmang</td></tr>
+      <tr><td>Uzilib tushgan elektr simi</td><td><b>112</b></td><td>Simga 8–10 metrdan yaqin bormang, boshqalarni uzoqlashtiring</td></tr>
+      <tr><td>Gaz hidi</td><td><b>104</b></td><td>Chiroq va olov yoqmang, xonani shamollating</td></tr>
+      <tr><td>Bino qulashi, odam jarohati</td><td><b>112, 103</b></td><td>Vayronaga o'zingiz kirmang</td></tr>
+      <tr><td>Jinoyat, tahdid</td><td><b>102</b></td><td></td></tr></tbody></table></div>
+      <p class="sm mut">Yo'l harakati qoidalari buzilishi Platformada qabul qilinmaydi va IIV tizimiga (dyhxx.ejarima.uz) yo'naltiriladi. Favqulodda holatlar va YHQ uchun Yashil ball berilmaydi.</p>
+      <h2 id="n4">4. Toifalar va mas'ul tashkilotlar</h2>
+      <div class="scroll" id="nTab"></div>
+      <p class="sm mut">Tashkilot nomlari namunaviy: har bir hududda hamkorlik shartnomasi bilan aniqlanadi. Daydi hayvonlar bo'yicha murojaatlar faqat tutish xizmatiga yuboriladi.</p>
+      <h2 id="n5">5. Foto va video talablari</h2>
+      <ol><li>Surat va video faqat ilova yoki bot kamerasi orqali olinadi; galereyadan yuklash qabul qilinmaydi.</li><li>Kamida 2 ta surat: umumiy ko'rinish (joy taniladi) va yaqin ko'rinish (muammoning o'zi).</li><li>Surat o'lchami kamida 1280×720, AI aniqlik bahosi 60% dan yuqori.</li><li>Video ixtiyoriy: 10–60 soniya, kamida 720p.</li><li>Suratga GPS, sana va vaqt avtomatik yoziladi; muammo nuqtasidan 100 m dan uzoqda olingan surat qabul qilinmaydi.</li><li>Surat muammo yuzaga kelgandan keyin 72 soat ichida olingan bo'lishi kerak; tahrirlash va filtr taqiqlanadi.</li><li>Begona yuzlar va avtomobil raqamlari ochiq xaritada avtomatik xiralashtiriladi.</li></ol>
+      <h2 id="n6">6. Ko'rib chiqish tartibi</h2>
+      <ol><li>AI saralash: toifa, surat sifati va 50 m radiusdagi takroriy murojaatlar tekshiriladi; takroriy xabar mavjud murojaatga qo'shiladi.</li><li>Mas'ul tashkilot murojaatni ish vaqtida 2 soat ichida qabul qiladi (shoshilinch toifalarda 15 daqiqa).</li><li>Tashkilot muammoni toifa muddatida bartaraf etadi yoki sababini ko'rsatib rejaga kiritadi; reja sanasi 90 kundan oshmaydi.</li><li>Eskalatsiya: muddat o'tishi bilan tashkilot rahbariga; 2 baravar o'tsa tuman hokimligiga; 3 baravar o'tsa xalq qabulxonasi va prokuraturaga (kelishuv asosida).</li></ol>
+      <h2 id="n7">7. Bajarilganlikni tasdiqlash</h2>
+      <ol><li>Tashkilot keyingi holat suratini muammo nuqtasidan 100 m ichida yuklaydi.</li><li>Arizachi 72 soat ichida "Hal bo'ldi" yoki "Hal bo'lmadi" deb javob beradi; javob bo'lmasa, avtomatik tasdiqlanadi.</li><li>Rad etilgan murojaat qayta ochiladi va tashkilot reytingiga yoziladi.</li><li>Hal qilinganlarning tasodifiy 10 foizi jamoatchilik tekshiruviga chiqariladi.</li></ol>
+      <h2 id="n8">8. Yashil ball</h2>
+      <div class="scroll"><table><thead><tr><th>Harakat</th><th>Ball</th></tr></thead><tbody><tr><td>Birinchi tasdiqlangan murojaat</td><td>toifa bali, 15–30</td></tr><tr><td>Video bilan tasdiqlangan murojaat</td><td>+5</td></tr><tr><td>Mavjud murojaatga qo'shilish (hal bo'lganda)</td><td>+5</td></tr><tr><td>Jamoatchilik tekshiruvi</td><td>+10</td></tr><tr><td>Atayin yolg'on axborot yoki ataylab yaratilgan muammo</td><td>−100 (hisob bloklanmaydi)</td></tr></tbody></table></div>
+      <ol><li>Ball faqat tashkilot bajargani va arizachi tasdiqlaganidan keyin beriladi; oyiga ko'pi bilan 300 ball.</li><li>Ball pul emas: sotilmaydi, o'tkazilmaydi, naqdlashtirilmaydi, 12 oy amal qiladi.</li><li>Ball hamkorlar rag'batlariga almashtiriladi; kommunal to'lovga hisoblash tegishli kelishuvdan keyin joriy etiladi.</li><li>Darajalar: Kurtak (0–249), Faol fuqaro (250–1499), Mahalla posboni (1500–3999), Shahar homiysi (4000+).</li></ol>
+      <h2 id="n9">9. Taqiqlar va javobgarlik</h2>
+      <ol><li>Soxta, eski yoki boshqa joyda olingan surat yuborish.</li><li>Ball uchun muammoni ataylab yaratish.</li><li>Haqoratli matn, boshqa shaxslarning shaxsiy ma'lumotlarini e'lon qilish.</li><li>Hayvonlarga zarar yetkazishga chaqirish.</li></ol><p><b>Javobgarlik:</b> murojaat atayin yolg'on axborot ekani (soxta surat, ataylab yaratilgan muammo, boshqa joyning surati) aniqlansa, fuqaro hisobidan <b>100 Yashil ball ayiriladi</b>. Hisob bloklanmaydi. Qaror sababi bilan fuqaroga yuboriladi, u 7 kun ichida e'tiroz bildirishi mumkin.</p>
+      <h2 id="n10">10. Shaxsiy ma'lumotlar</h2>
+      <ol><li>Ma'lumotlar O'zbekiston hududidagi serverlarda saqlanadi.</li><li>Faqat murojaatni ko'rib chiqish, ball hisoblash va statistika uchun ishlatiladi.</li><li>Foydalanuvchi hisobini o'chirishni so'rashi mumkin; anonim statistika saqlanadi.</li></ol>
+      <h2 id="n11">11. Jamoatchilik nazorati</h2>
+      <ol><li>Xarita va tashkilotlar reytingi (hal qilingan ulush, o'z vaqtida bajarilgan ulush, qayta ochilganlar, o'rtacha muddat) hamma uchun ochiq.</li><li>OAV, bloggerlar va tadqiqotchilar anonim ma'lumotlarni yuklab oladi; prokuratura va hokimlik kelishuv asosida eskalatsiya kabinetidan foydalanadi.</li><li>Platforma raqamlarni e'lon qiladi, xulosani jamoatchilik chiqaradi.</li></ol>
+      <h2 id="n12">12. Tashkilot xodimlarini rag'batlantirish</h2>
+      <ol><li>Tashkilotlarda brigadalar reytingi yuritiladi: o'z vaqtida yopilgan va qayta ochilmagan murojaatlar ulushi.</li><li>Oy yakunida eng yaxshi brigadalar e'lon qilinadi; moddiy rag'bat tashkilotning ichki tartibi bo'yicha.</li></ol>
+    </article>
+  </div>
+</main>
+
+<!-- IMTIYOZLAR -->
+<main id="v-imtiyozlar" class="view" hidden>
+  <section class="ihero"><div class="wrap">
+    <div>
+      <span class="kick" style="color:#86efac">Yashil ball va imtiyozlar</span>
+      <h1>Faol bo'lish <em>foydali</em></h1>
+      <p class="lead">Mahallangizdagi muammoni yuboring, hal bo'lishini tasdiqlang va ball to'plang. Ballni ilovada kommunal chegirma, transport, madaniyat va ekologik imtiyozlarga almashtiring — QR kod bilan bir zumda.</p>
+      <div class="cta"><a class="btn btn-tg" href="https://t.me/faolfuqaro_bot?start=murojaat" target="_blank" rel="noopener"><i class="ti ti-brand-telegram"></i>Ball yig'ishni boshlash</a><a class="btn btn-g" href="ilova.html#rewards"><i class="ti ti-gift"></i>Ilovada imtiyozlar</a></div>
+      <ul class="iprn"><li><i class="ti ti-circle-check"></i>Ball faqat hal bo'lgan murojaat uchun</li><li><i class="ti ti-scale"></i>Daraja navbatni tezlashtirmaydi</li><li><i class="ti ti-qrcode"></i>Kupon QR kod bilan, bir zumda</li></ul>
+    </div>
+    <div class="iphones"><div class="mph a"><div class="scr" id="iph1"></div></div><div class="mph b"><div class="scr" id="iph2"></div></div></div>
+  </div></section>
+  <section class="sec"><div class="wrap">
+    <div class="sh"><div><div class="k"><i class="ti ti-route"></i>Qanday ishlaydi</div><h2>Ball yig'ish va sarflash — 4 qadam</h2></div></div>
+    <div class="iflow" id="iFlow"></div>
+  </div></section>
+  <section class="sec alt"><div class="wrap">
+    <div class="sh"><div><div class="k"><i class="ti ti-gift"></i>Imtiyozlar katalogi</div><h2>Ballingizni nimaga almashtirasiz</h2></div><span class="sample">Hamkorlar namunaviy</span></div>
+    <div class="chips" id="iCat" style="margin-bottom:16px"></div>
+    <div class="icat" id="iCards"></div>
+  </div></section>
+  <section class="sec"><div class="wrap">
+    <div class="sh"><div><div class="k"><i class="ti ti-stairs-up"></i>Darajalar</div><h2>Qancha faol bo'lsangiz, shuncha ko'p imtiyoz</h2></div></div>
+    <div class="ilv" id="iLv"></div>
+    <div class="fairw"><i class="ti ti-scale"></i><div><b>Murojaatlar teng ko'riladi</b><span>Daraja va ball murojaatning ko'rib chiqilish tezligiga ta'sir qilmaydi. Imtiyoz — faollik uchun minnatdorchilik, navbatdan o'tish emas.</span></div></div>
+  </div></section>
+  <section class="sec alt"><div class="wrap">
+    <div class="sh"><div><div class="k"><i class="ti ti-award"></i>Yutuqlar</div><h2>12 ta nishon — har biri alohida hissa uchun</h2></div><a class="btn btn-s" href="ilova.html#badges">Ilovada yutuqlarim<i class="ti ti-arrow-right"></i></a></div>
+    <div class="ibd" id="iBd"></div>
+  </div></section>
+  <section class="sec"><div class="wrap">
+    <div class="grid2"><div class="panel ipart"><div class="k">Hamkorlar uchun</div><h3 style="font-size:22px;margin:6px 0 10px">Imtiyoz bering — faol fuqarolarni qo'llab-quvvatlang</h3><p class="mut">Kommunal korxonalar, transport, madaniyat muassasalari va bizneslar o'z imtiyozini katalogga qo'shishi mumkin. Kupon QR kodi kassada yoki hamkor ilovasida tekshiriladi, foydalanish hisoboti har oy beriladi.</p>
+      <ul class="ticks"><li>Kupon soni va muddatini hamkor belgilaydi</li><li>Shaxsiy ma'lumot hamkorga berilmaydi — faqat kupon kodi</li><li>Ijtimoiy mas'uliyat hisobotida ko'rsatiladi</li></ul><a class="btn btn-s" href="mailto:hamkor@faolfuqaro.uz"><i class="ti ti-mail"></i>Hamkor bo'lish</a></div>
+    <div class="panel"><h3>Ko'p beriladigan savollar</h3><div class="faq2" id="iFaq"></div></div></div>
+  </div></section>
+</main>
+
+<!-- LENTA -->
+<main id="v-lenta" class="view" hidden>
+  <div class="pagehead"><div class="wrap"><div class="crumbs">Bosh sahifa / Fuqarolar lentasi</div><h1>Fuqarolar lentasi</h1><p>Boshqalar nimani ko'rdi va tashkilotlar qanday hal qildi. Ismlar, telefonlar, aniq manzillar va izohlar <b>ko'rsatilmaydi</b>.</p><span class="demo-tag"><i class="ti ti-flask"></i>Namunaviy ma'lumotlar bilan ko'rinishi</span></div></div>
+  <div class="wrap" style="padding-top:22px;padding-bottom:70px;display:grid;gap:16px">
+    <div class="ctxbar pub" id="ctxP3"></div>
+    <div class="lpriv"><i class="ti ti-shield-lock"></i><div><b>Ijtimoiy, lekin shaxsiy emas</b><span>Lentada faqat surat, toifa, tuman, holat va muddat ko'rinadi. Suratlardagi yuz va avtomobil raqamlari moderator tomonidan xiralashtiriladi.</span></div><a class="btn btn-s btn-sm" href="#maxfiylik">Maxfiylik qoidalari</a></div>
+    <div class="chips" id="lF"></div>
+    <p class="sm mut" id="lN" style="margin:0"></p>
+    <div class="lgrid" id="lG"></div>
+    <button class="btn btn-s" id="lMore" data-a="lmore" style="justify-self:center"><i class="ti ti-arrow-down"></i>Yana ko'rsatish</button>
+  </div>
+</main>
+
+<!-- MAXFIYLIK -->
+<main id="v-maxfiylik" class="view" hidden>
+  <div class="pagehead"><div class="wrap"><div class="crumbs">Bosh sahifa / Maxfiylik</div><h1>Maxfiylik: kim nimani ko'radi</h1><p>Platforma fuqaroning shaxsini emas, muammoni ommaga ko'rsatadi. Har bir ma'lumot uchun aniq qoida.</p></div></div>
+  <div class="wrap" style="padding-top:30px;padding-bottom:80px;display:grid;gap:22px">
+    <div class="pv3">
+      <div class="pvc o"><span class="ic"><i class="ti ti-world"></i></span><h3>Hammaga ochiq</h3><p class="xs">Xarita, lenta, statistika</p><ul><li>Murojaat surati (yuz va raqamlar xiralashtirilgan)</li><li>Toifa, holat, muddat, tashkilot javobi</li><li>Tuman darajasidagi joylashuv (≈100 m yaxlitlangan)</li><li>«Men ham ko'rdim» soni</li><li>Tashkilotlar reytingi</li></ul></div>
+      <div class="pvc t"><span class="ic"><i class="ti ti-building"></i></span><h3>Faqat mas'ul tashkilotga</h3><p class="xs">Ishni bajarish uchun zarur qism</p><ul><li>Aniq GPS nuqta va manzil</li><li>Fuqaro yozgan izoh va video</li><li>Fuqaro bilan bog'lanish — platforma ichidagi maxfiy kanal orqali</li><li>Qaror va keyingi holat surati</li></ul></div>
+      <div class="pvc h"><span class="ic"><i class="ti ti-lock"></i></span><h3>Hech kimga ko'rsatilmaydi</h3><p class="xs">Tashkilotga ham, ommaga ham</p><ul><li>Fuqaroning ismi va familiyasi</li><li>Telefon raqami (Telegram orqali tasdiqlangan)</li><li>JShShIR va pasport ma'lumotlari (OneID — faqat tekshiruv)</li><li>Murojaatlar tarixi va ballari</li><li>Boshqa murojaatlardagi joylashuvlar</li></ul></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3><span><i class="ti ti-brand-telegram" style="color:#229ED9"></i> Fuqaro qanday kiradi</span></h3><ol class="sm pvl"><li><b>Telegram orqali.</b> «Kirish» tugmasi @faolfuqaro_bot ni bir martalik kod bilan ochadi.</li><li><b>Raqamni ulashish.</b> Telegram raqamni o'zi beradi — begona raqamni kiritib bo'lmaydi.</li><li><b>Tasdiq.</b> Sayt va ilova shu tasdiq bilan ochiladi. Parol saqlanmaydi.</li></ol></div>
+      <div class="panel"><h3><span><i class="ti ti-id-badge-2" style="color:var(--brand)"></i> Xodim qanday kiradi</span></h3><ol class="sm pvl"><li><b>OneID (id.egov.uz).</b> Hokimlik, tashkilot va nazorat xodimlari davlat identifikatsiya tizimi orqali kiradi.</li><li><b>Minimal ma'lumot.</b> Faqat F.I.Sh. va tasdiq belgisi olinadi; pasport ma'lumotlari saqlanmaydi.</li><li><b>Vakolat.</b> Rol va hudud tashkilot tomonidan biriktiriladi, har bir amal jurnalga yoziladi.</li></ol></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3><span><i class="ti ti-database" style="color:var(--green)"></i> Saqlash va himoya</span></h3><ul class="sm pvl"><li>Shaxsga doir ma'lumotlar O'zbekiston hududidagi serverlarda saqlanadi («Shaxsga doir ma'lumotlar to'g'risida»gi Qonun).</li><li>Joylashuv faqat murojaat yuborilayotganda olinadi, fonda kuzatilmaydi.</li><li>Yopilgan murojaat 3 yildan keyin to'liq anonimlashtiriladi.</li><li>Fuqaro istalgan vaqtda hisobini va shaxsiy ma'lumotlarini o'chirishni so'rashi mumkin.</li></ul></div>
+      <div class="panel"><h3><span><i class="ti ti-scale" style="color:var(--red)"></i> Atayin yolg'on axborot</span></h3><ul class="sm pvl"><li>Atayin yolg'on yoki boshqa joydan olingan surat aniqlansa — <b>−100 Yashil ball</b>.</li><li>Hisob bloklanmaydi: fuqaro keyingi haqiqiy murojaatlar bilan ballni qayta to'plashi mumkin.</li><li>Qaror sababi bilan fuqaroga yuboriladi va e'tiroz bildirish mumkin.</li><li>Takroriy holatlar jamoatchilik nazoratida ko'rinadi.</li></ul></div>
+    </div>
+    <p class="sample"><i class="ti ti-info-circle"></i>Siyosat konsepsiya bosqichida; yakuniy matn yurist bilan kelishiladi.</p>
+  </div>
+</main>
+
+<!-- QONUNCHILIK -->
+<main id="v-qonunchilik" class="view" hidden>
+  <div class="pagehead"><div class="wrap"><div class="crumbs">Bosh sahifa / Qonunchilik</div><h1>Huquqiy asos va shartlar</h1><p>Platforma faoliyati tayanadigan hujjatlar, foydalanish shartlari va maxfiylik siyosati.</p></div></div>
+  <div class="wrap" style="padding-top:32px;padding-bottom:80px;display:grid;gap:28px">
+    <div class="grid2" id="laws"></div>
+    <div class="grid2">
+      <div class="panel"><h3><span><i class="ti ti-file-text" style="color:var(--brand)"></i> Foydalanish shartlari</span></h3><ul class="sm" style="padding-left:18px;color:var(--ink-2);margin:0;display:grid;gap:6px"><li>Foydalanuvchi faqat haqiqiy va o'zi guvoh bo'lgan muammo haqida xabar beradi.</li><li>Yuborilgan surat va matn ochiq xaritada anonim ko'rinishda e'lon qilinishiga rozilik beriladi.</li><li>Platforma tashkilot ishini o'zi bajarmaydi; muddat va natijani kuzatadi.</li><li>Atayin yolg'on axborot aniqlansa, hisobdan 100 ball ayiriladi (hisob bloklanmaydi).</li></ul></div>
+      <div class="panel"><h3><span><i class="ti ti-lock" style="color:var(--green)"></i> Maxfiylik siyosati</span></h3><ul class="sm" style="padding-left:18px;color:var(--ink-2);margin:0;display:grid;gap:6px"><li>Yig'iladigan ma'lumot: F.I.Sh. (OneID), telefon, murojaat suratlari, joylashuv.</li><li>Joylashuv faqat murojaat yuborilayotganda olinadi, fonda kuzatilmaydi.</li><li>Ma'lumotlar O'zbekistondagi serverlarda shifrlangan holda saqlanadi.</li><li>Tashkilotga F.I.Sh. emas, aloqa uchun maxfiy raqam beriladi.</li></ul></div>
+    </div>
+    <p class="sample"><i class="ti ti-info-circle"></i>Hujjatlar ro'yxati yurist tomonidan tekshirilishi kerak.</p>
+  </div>
+</main>
+
+<!-- KIRISH -->
+<main id="v-kirish" class="view" hidden>
+  <div class="login">
+    <div class="art">
+      <div><span class="brand" style="color:#fff" data-brand=""></span><h2>Shahar muammolari bitta oynada: fuqarodan hokimgacha</h2><p style="color:#b8c2f0;margin-top:14px;max-width:440px">Fuqarolar Telegram orqali telefon raqamini tasdiqlab kiradi. Tashkilot va hokimlik xodimlari — OneID orqali.</p><div class="lgbad"><span><i class="ti ti-lock"></i>Parol saqlanmaydi</span><span><i class="ti ti-eye-off"></i>Ism ommaga ko'rinmaydi</span><span><i class="ti ti-server-2"></i>Ma'lumotlar O'zbekistonda</span></div></div>
+      <div id="loginArt" style="position:relative;border-radius:18px;overflow:hidden;height:280px"></div>
+    </div>
+    <div class="form"><div class="box" id="lgBox"></div></div>
+  </div>
+</main>
+
+<footer class="pf" id="pfoot"><div class="wrap">
+  <div class="cols">
+    <div><span class="brand" style="color:#fff" data-brand=""></span><p style="margin-top:14px;max-width:340px">Fuqarolar, tashkilotlar va hokimlikni bitta ochiq tizimda bog'laydigan maishiy muammolar platformasi.</p></div>
+    <div><h4>Platforma</h4><a href="#imtiyozlar">Imtiyozlar va yutuqlar</a><a href="https://t.me/faolfuqaro_bot" target="_blank" rel="noopener">Telegram bot</a><a href="#xarita">Jonli xarita</a><a href="#statistika">Statistika</a><a href="ilova.html">Mobil ilova</a><a href="#kirish">Kabinetlar</a></div>
+    <div><h4>Hujjatlar</h4><a href="#nizom">Nizom</a><a href="#qonunchilik">Qonunchilik</a><a href="#maxfiylik">Maxfiylik</a><a href="#lenta">Fuqarolar lentasi</a></div>
+    <div><h4>Favqulodda</h4><a>Yong'in — 101</a><a>Tez yordam — 103</a><a>Gaz — 104</a><a>Yagona xizmat — 112</a></div>
+  </div>
+  <div class="bot"><span>© 2026 Faol Fuqaro · Konsepsiya prototipi</span><span>Barcha murojaatlar, tashkilotlar va hamkorlar namunaviy</span></div>
+</div></footer>
+<nav class="ptabs" aria-label="Tezkor menyu"><a href="#home" data-t="home"><i class="ti ti-home-2"></i>Bosh</a><a href="#xarita" data-t="xarita"><i class="ti ti-map-2"></i>Xarita</a><a class="pt-c" href="https://t.me/faolfuqaro_bot?start=murojaat" target="_blank" rel="noopener" aria-label="Murojaat yuborish"><span><i class="ti ti-plus"></i></span></a><a href="#imtiyozlar" data-t="imtiyozlar"><i class="ti ti-gift"></i>Imtiyoz</a><button data-a="navopen"><i class="ti ti-menu-2"></i>Menyu</button></nav>
+</div>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div id="dash" class="dash" hidden>
+  <aside class="side" id="side"></aside>
+  <div class="dmain"><header class="topb" id="topb"></header><div class="ctxbar" id="ctx"></div><div class="main" id="dmainc"></div></div>
+</div>
+
+<div class="drawer" id="drawer"><div class="bg" data-a="close"></div><div class="pn" id="drawerPn"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="js/geo.js"></script>
+<script src="js/map.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+<script src="js/web.js"></script>
+</body>
+</html>

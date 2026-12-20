@@ -1,0 +1,18 @@
+# Maxfiy sozlamalar va mahalliy ma'lumotlar
+.env
+sozlamalar.txt
+*.db
+*.db-shm
+*.db-wal
+*.log
+cache/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Tizim fayllari
+.DS_Store
+Thumbs.db

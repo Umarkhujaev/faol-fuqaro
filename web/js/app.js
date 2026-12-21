@@ -62,7 +62,7 @@ async function otpSubmit(code) {
   TGBUSY = true; TGERR = ""; route();
   try {
     if (STORE.live()) {
-      const r = await fetch("api/login/code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) }), j = await r.json();
+      const j = await STORE.login(code);
       if (!j.ok) throw new Error(j.error || "Kod noto'g'ri");
       TGWHO = j.name || "";
     } else { await new Promise(r => setTimeout(r, 700)); TGWHO = "Dilshoda"; }

@@ -1,9 +1,15 @@
 """Boshqaruv paneli: veb-saytni (web/) beradi va botdagi murojaatlarni real vaqtda ko'rsatadi.
 
-Manzil: http://localhost:8080/ (bot ishlayotgan kompyuterda).
-API: GET api/state · GET api/file/<file_id> · POST api/action · POST api/done (multipart).
+Manzil: kompyuterda http://localhost:8080/, serverda https://<domen>/faolfuqaro/api/...
+API: GET api/state · GET api/file/<file_id> · POST api/action · POST api/done (multipart) · GET api/tick?key=…
+
+Ommaviy so'rov (kirishsiz) murojaatlarni shaxsga bog'lanmagan holda oladi: izohsiz, koordinata ~100 m aniqlikda.
+Holatni o'zgartirish (api/action, api/done) faqat tashkilot vakili yoki administrator tokeni bilan.
+Token saytda botdan olingan 6 xonali kod bilan kirganda beriladi (12 soat).
 """
 import hashlib
+import hmac
+import time
 import io
 import logging
 import os
@@ -31,24 +37,72 @@ def ms(s):
     return int(datetime.fromisoformat(s).timestamp() * 1000) if s else None
 
 
-def report_json(r):
+# ---------- kirish tokeni (vakil / administrator) ----------
+SECRET = hashlib.sha256(("faolfuqaro-panel:" + (B.TOKEN or "dev")).encode()).digest()
+TOKEN_HOURS = 12
+SERVER = os.environ.get("FAOL_SERVER") == "1"   # server.py rejimi: mijoz IP si proksi sarlavhasidan olinadi
+
+
+def _sign(s):
+    return hmac.new(SECRET, s.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def make_token(uid):
+    exp = int(time.time()) + TOKEN_HOURS * 3600
+    return f"{uid}.{exp}.{_sign(f'{uid}.{exp}')}"
+
+
+def is_staff(uid):
+    return uid in B.ADMINS or bool(B.db.rep(uid))
+
+
+def staff_of(req):
+    """So'rovdagi token haqiqiy va egasi vakil/administrator bo'lsa — uning Telegram ID si."""
+    t = req.headers.get("X-FF-Token") or ""
+    try:
+        uid, exp, sig = t.split(".")
+        if not hmac.compare_digest(sig, _sign(f"{uid}.{exp}")) or int(exp) < time.time():
+            return None
+        uid = int(uid)
+    except ValueError:
+        return None
+    return uid if is_staff(uid) else None
+
+
+def client_ip(req):
+    return (req.headers.get("X-FF-Client") if SERVER else None) or req.remote or "?"
+
+
+def tick_key():
+    return _sign("tick")
+
+
+def report_json(r, full=True):
     db = B.db
     f = lambda fid: f"api/file/{fid}" if fid else None
-    return dict(id=db.code(r["id"]), rid=r["id"], c=r["cat"], st=r["status"], t0=ms(r["created"]), lat=r["lat"], lon=r["lon"], txt=r["text"],
+    lat, lon = (r["lat"], r["lon"]) if full else (round(r["lat"], 3), round(r["lon"], 3))
+    return dict(id=db.code(r["id"]), rid=r["id"], c=r["cat"], st=r["status"], t0=ms(r["created"]), lat=lat, lon=lon, txt=r["text"] if full else "",
                 joins=len(db.joiners(r["id"])), org=B.org_name(r), reg=r["region_id"], dis=r["district_id"], disn=r["district"], video=bool(r["video"]), plan=ms(r["plan"]), due=ms(r["due"]), brig=r["brigade"] or "—", ai=r["ai"], rating=r["rating"],
                 p1=f(r["photo1"]), p2=f(r["photo2"]), pa=f(r["after_photo"]), vid=f(r["video"]),
                 tl=[dict(t=ms(h["t"]), s=h["status"], n=h["note"]) for h in db.history(r["id"])])
 
 
 async def state(req):
-    rows = [report_json(r) for r in B.db.all_reports() if r["status"] != "rad" and r["cat"] in CATS]
-    return web.json_response({"ok": True, "bot": STATE["username"], "reports": rows}, headers={"Cache-Control": "no-store"})
+    full = staff_of(req) is not None
+    rows = [report_json(r, full) for r in B.db.all_reports() if r["status"] != "rad" and r["cat"] in CATS]
+    return web.json_response({"ok": True, "bot": STATE["username"], "staff": full, "reports": rows}, headers={"Cache-Control": "no-store"})
+
+
+def _file_known(fid):
+    return B.db.c.execute("SELECT 1 FROM reports WHERE ? IN (photo1, photo2, after_photo, video) LIMIT 1", (fid,)).fetchone() is not None
 
 
 async def file(req):
     fid = req.match_info["fid"]
     if not fid.replace("-", "").replace("_", "").isalnum() or len(fid) > 200:
         raise web.HTTPBadRequest()
+    if not _file_known(fid):
+        raise web.HTTPNotFound()
     path = os.path.join(CACHE, fid)
     if not os.path.exists(path):
         buf = io.BytesIO()
@@ -63,7 +117,13 @@ async def file(req):
     return web.FileResponse(path, headers={"Content-Type": ct, "Cache-Control": "max-age=86400"})
 
 
+def _denied():
+    return web.json_response({"ok": False, "error": "Bu amal faqat tashkilot vakili yoki administrator uchun. Botdan /kod olib, saytga kiring."}, status=403)
+
+
 async def action(req):
+    if staff_of(req) is None:
+        return _denied()
     try:
         j = await req.json()
         rid, act = int(j["rid"]), j["act"]
@@ -87,6 +147,8 @@ async def action(req):
 
 
 async def done(req):
+    if staff_of(req) is None:
+        return _denied()
     try:
         data = await req.post()
         rid, up = int(data["rid"]), data["photo"]
@@ -128,7 +190,7 @@ TRIES = {}
 
 async def login_code(req):
     """Ilova/sayt: botdan olingan 6 xonali kod bilan kirish. IP bo'yicha 5 daqiqada 8 urinish."""
-    ip = req.remote or "?"
+    ip = client_ip(req)
     now = datetime.now().timestamp()
     TRIES[ip] = [t for t in TRIES.get(ip, []) if now - t < 300]
     if len(TRIES[ip]) >= 8:
@@ -144,8 +206,35 @@ async def login_code(req):
     if not u:
         return web.json_response({"ok": False, "error": "Kod noto'g'ri yoki muddati o'tgan. Botda /kod yozib yangisini oling."}, status=400)
     ph = u["phone"] or ""
-    return web.json_response({"ok": True, "name": (u["name"] or "Fuqaro").split()[0], "phone": f"+{ph[:5]} ••• •• {ph[-2:]}" if ph else ""},
-                             headers={"Cache-Control": "no-store"})
+    out = {"ok": True, "name": (u["name"] or "Fuqaro").split()[0], "phone": f"+{ph[:5]} ••• •• {ph[-2:]}" if ph else ""}
+    if is_staff(u["id"]):
+        out.update(staff=True, token=make_token(u["id"]))
+    return web.json_response(out, headers={"Cache-Control": "no-store"})
+
+
+async def tick(req):
+    """Muddat nazorati: cron har 5 daqiqada chaqiradi (serverda doimiy fon jarayoni bo'lmagani uchun)."""
+    if not hmac.compare_digest(req.query.get("key", ""), tick_key()):
+        raise web.HTTPForbidden()
+    await B.tick(STATE["bot"])
+    return web.json_response({"ok": True, "t": datetime.now().isoformat(timespec="seconds")})
+
+
+ALLOW = ("https://umarkhujaev.github.io", "https://markazcrm.uz", "https://www.markazcrm.uz")
+
+
+@web.middleware
+async def cors(req, handler):
+    """GitHub Pages dagi sayt va ilova ham jonli ma'lumotni olishi uchun."""
+    origin = req.headers.get("Origin", "")
+    if req.method == "OPTIONS":
+        resp = web.Response(status=204)
+    else:
+        resp = await handler(req)
+    if origin in ALLOW:
+        resp.headers.update({"Access-Control-Allow-Origin": origin, "Vary": "Origin",
+                             "Access-Control-Allow-Headers": "Content-Type, X-FF-Token", "Access-Control-Allow-Methods": "GET, POST, OPTIONS"})
+    return resp
 
 
 # ---------- OneID (id.egov.uz) — xodimlar uchun ----------
@@ -202,8 +291,9 @@ async def index(req):
 
 
 def make_app():
-    app = web.Application(client_max_size=16 * 1024 * 1024)
+    app = web.Application(client_max_size=16 * 1024 * 1024, middlewares=[cors])
     app.router.add_get("/api/state", state)
+    app.router.add_get("/api/tick", tick)
     app.router.add_get("/api/file/{fid}", file)
     app.router.add_post("/api/action", action)
     app.router.add_post("/api/done", done)

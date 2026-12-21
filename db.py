@@ -11,7 +11,9 @@ OPEN = ("yangi", "qabul", "ishda", "qayta")
 class DB:
     def __init__(self, path, tz):
         self.tz = tz
-        self.c = sqlite3.connect(path, check_same_thread=False)
+        self.path = path
+        # timeout: serverda bir necha jarayon bir bazaga yozadi — band bo'lsa kutadi
+        self.c = sqlite3.connect(path, check_same_thread=False, timeout=15)
         self.c.row_factory = sqlite3.Row
         self.c.executescript("""
         PRAGMA journal_mode=WAL;

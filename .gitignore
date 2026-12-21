@@ -16,3 +16,4 @@ venv/
 # Tizim fayllari
 .DS_Store
 Thumbs.db
+run/

@@ -98,3 +98,22 @@ Huquqni muhofaza qilish akademiyasi (HMQA) magistratura tinglovchilari:
 - Abdug‘affarov Akmal
 
 Mentor: Umarxo‘jayev Asadbek
+
+
+## Serverda doimiy ishlatish (kompyutersiz)
+
+Bot `server.py` orqali **webhook** rejimida ishlaydi: Telegram xabarni serverga o'zi yuboradi, shuning uchun
+kompyuter o'chiq bo'lsa ham bot, sayt va ilova jonli ma'lumot bilan ishlaydi.
+
+**cPanel hosting («Setup Python App», Passenger):**
+1. Python ilova yarating: ildiz papka `faolfuqaro_app`, manzil `<domen>/faolfuqaro/api`, kirish fayli `passenger_wsgi.py`.
+2. Kodni shu papkaga yuklang, `pip install -r requirements.txt`.
+3. `.env` faylida `BOT_TOKEN` va `PUBLIC_URL=https://<domen>/faolfuqaro/api` (token faqat serverda turadi).
+4. Ilovani qayta ishga tushiring — birinchi so'rovda webhook o'zi o'rnatiladi (`<PUBLIC_URL>/health` ni oching).
+5. Cron (har 5 daqiqa) muddat nazorati uchun: `python server.py --tick-url` chiqargan manzilni `curl -s` bilan chaqiring.
+
+**VPS:** `PUBLIC_URL` bilan `python server.py` (nginx → 127.0.0.1:8080), systemd xizmati sifatida.
+
+Xavfsizlik: ommaviy `api/state` izohsiz va ~100 m aniqlikda; holatni o'zgartirish faqat vakil/administrator
+tokeni bilan (botdan `/kod` olib saytga kirganda beriladi); webhook maxfiy kalit bilan tekshiriladi.
+Sinovlar: `python tests/test_flow.py`, `tests/test_panel.py`, `tests/test_server.py`.

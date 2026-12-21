@@ -289,7 +289,7 @@ async function webOtp(code) {
   if (!/^\d{6}$/.test(code)) { LOGIN.err = "6 ta raqamni kiriting"; renderLogin(); return; }
   LOGIN.busy = true; LOGIN.err = ""; renderLogin();
   try {
-    if (LIVE()) { const j = await (await fetch("api/login/code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) })).json(); if (!j.ok) throw new Error(j.error || "Kod noto'g'ri"); LOGIN.who = j.name; }
+    if (LIVE()) { const j = await STORE.login(code); if (!j.ok) throw new Error(j.error || "Kod noto'g'ri"); LOGIN.who = j.name; }
     else { await new Promise(r => setTimeout(r, 600)); LOGIN.who = "Dilshoda"; }
     LOGIN.st = "ok"; LOGIN.busy = false; renderLogin(); setTimeout(() => location.href = "ilova.html#home", 1300); return;
   } catch (e) { LOGIN.err = e.message || "Bog'lanib bo'lmadi"; }

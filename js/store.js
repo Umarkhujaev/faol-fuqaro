@@ -1,7 +1,13 @@
 /* Faol Fuqaro — umumiy holat. Namuna rejimi: brauzer xotirasi. Jonli rejim: bot serveri (api/state). */
 window.STORE = (function () {
   const KEY = "faolfuqaro-v3", { H, CM, ORGS } = FF;
-  let S = null, LIVE = false, BOT = "", sig = "";
+  let S = null, LIVE = false, BOT = "", sig = "", STAFF = false;
+  /* bot serveri manzili: o'z domenida — nisbiy "api/", GitHub Pages da — markazcrm.uz dagi server */
+  const API = /github\.io$/.test(location.hostname) ? "https://markazcrm.uz/faolfuqaro/api/" : "api/";
+  const TK = "faolfuqaro-token";
+  const tok = () => { try { return localStorage.getItem(TK) || ""; } catch (e) { return ""; } };
+  const hdr = (h) => Object.assign({}, h || {}, tok() ? { "X-FF-Token": tok() } : {});
+  const url = p => p && p.startsWith("api/") ? API + p.slice(4) : p;
   function fresh() {
     const now = Date.now();
     return { v: 3, R: FF.seed(now), U: { ball: FF.user.ball, hist: [
@@ -24,15 +30,15 @@ window.STORE = (function () {
     const w0 = FMAP.where(a.lat, a.lon) || { r: null, d: null, dn: "Hududdan tashqarida" };
     /* hududni bot aniqlaydi (Toshkent shahri tumanlari aniqroq); bo'lmasa — xaritadan */
     const w = a.reg ? { r: a.reg, d: a.dis || w0.d, dn: a.disn || w0.dn } : w0;
-    return { id: a.id, rid: a.rid, c: a.c, st: a.st, t0: a.t0, reg: w.r, dis: w.d, dist: w.dn, addr: w.dn + " · " + a.lat.toFixed(5) + ", " + a.lon.toFixed(5), txt: a.txt, joins: a.joins, video: a.video, mine: false, plan: a.plan, due: a.due, brig: a.brig || "—", ai: a.ai || null, tl: a.tl, p1: a.p1, p2: a.p2, pa: a.pa, vid: a.vid, lat: a.lat, lon: a.lon, rating: a.rating, live: true };
+    return { id: a.id, rid: a.rid, c: a.c, st: a.st, t0: a.t0, reg: w.r, dis: w.d, dist: w.dn, addr: w.dn + " · " + a.lat.toFixed(5) + ", " + a.lon.toFixed(5), txt: a.txt, joins: a.joins, video: a.video, mine: false, plan: a.plan, due: a.due, brig: a.brig || "—", ai: a.ai || null, tl: a.tl, p1: url(a.p1), p2: url(a.p2), pa: url(a.pa), vid: url(a.vid), lat: a.lat, lon: a.lon, rating: a.rating, live: true };
   }
   function ingest(j) {
     const old = new Set(get().R.map(r => r.id)), was = LIVE;
-    S.R = j.reports.filter(a => CM[a.c] && FF.ST[a.st]).map(conv); BOT = j.bot || "";
+    S.R = j.reports.filter(a => CM[a.c] && FF.ST[a.st]).map(conv); BOT = j.bot || ""; STAFF = !!j.staff;
     if (was) S.R.filter(r => !old.has(r.id)).forEach(r => dispatchEvent(new CustomEvent("ff:new", { detail: r })));
   }
   async function pull() {
-    const r = await fetch("api/state", { cache: "no-store" }); if (!r.ok) throw 0;
+    const r = await fetch(API + "state", { cache: "no-store", headers: hdr() }); if (!r.ok) throw 0;
     const t = await r.text(); if (t === sig) return false; sig = t;
     const j = JSON.parse(t); if (!j.ok) throw 0; ingest(j); return true;
   }
@@ -45,8 +51,8 @@ window.STORE = (function () {
   async function act(r, a, data) {
     if (!LIVE) return false;
     let res;
-    if (a === "done") { const fd = new FormData(); fd.append("rid", r.rid); fd.append("note", data.note || ""); fd.append("photo", data.file); res = await fetch("api/done", { method: "POST", body: fd }); }
-    else res = await fetch("api/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ rid: r.rid, act: a }, data || {})) });
+    if (a === "done") { const fd = new FormData(); fd.append("rid", r.rid); fd.append("note", data.note || ""); fd.append("photo", data.file); res = await fetch(API + "done", { method: "POST", body: fd, headers: hdr() }); }
+    else res = await fetch(API + "action", { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify(Object.assign({ rid: r.rid, act: a }, data || {})) });
     const j = await res.json().catch(() => ({})); if (!res.ok || !j.ok) throw new Error(j.error || "Server xatosi");
     try { await pull(); } catch (e) {}
     return true;
@@ -77,5 +83,8 @@ window.STORE = (function () {
   }
   const allOrgs = list => ORGS.map(o => orgStats(o, list)).sort((a, b) => b.score - a.score);
   function push(r, s, n) { r.st = s; r.tl.push({ t: Date.now(), s, n }); save(); }
-  return { get, save, reset, due, late, level, doneAt, reopened, dueTxt, orgStats, allOrgs, push, left, connect, act, live: () => LIVE, bot: () => BOT };
+  return { get, save, reset, due, late, level, doneAt, reopened, dueTxt, orgStats, allOrgs, push, left, connect, act, live: () => LIVE, bot: () => BOT, staff: () => STAFF, api: p => API + p,
+    login: async code => { const r = await fetch(API + "login/code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) }), j = await r.json();
+      if (j.ok && j.token) { try { localStorage.setItem(TK, j.token); } catch (e) {} try { await pull(); dispatchEvent(new Event("ff:sync")); } catch (e) {} }
+      return j; } };
 })();

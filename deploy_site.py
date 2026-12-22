@@ -29,3 +29,19 @@ for store in found:
             shutil.copy2(src, dst)
             os.chmod(dst, 0o644)
             print("yangilandi:", dst)
+
+
+# brauzer keshi eski JS ni bermasligi uchun HTML dagi havolalarga versiya qo'shiladi
+import re
+import time
+VER = str(int(time.time()))
+for store in found:
+    site = os.path.dirname(os.path.dirname(store))
+    for name in os.listdir(site):
+        if name.endswith(".html"):
+            path = os.path.join(site, name)
+            html = open(path, encoding="utf-8").read()
+            new = re.sub(r'(js/(?:store|app|web)\.js)(\?v=\d+)?"', lambda m: m.group(1) + "?v=" + VER + '"', html)
+            if new != html:
+                open(path, "w", encoding="utf-8").write(new)
+                print("versiya:", path)

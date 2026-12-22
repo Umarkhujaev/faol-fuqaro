@@ -9,8 +9,13 @@ import shutil
 
 HOME = os.path.expanduser("~")
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site_update")
-found = [p for p in glob.glob(os.path.join(HOME, "*", "faolfuqaro", "js", "store.js")) + glob.glob(os.path.join(HOME, "*", "*", "faolfuqaro", "js", "store.js"))
-         if "faolfuqaro_app" not in p]
+found = []
+for depth in range(1, 5):
+    for p in glob.glob(os.path.join(HOME, *(["*"] * depth), "faolfuqaro", "js", "store.js")):
+        rp = os.path.realpath(p)
+        if "faolfuqaro_app" not in rp and "virtualenv" not in rp and rp not in [os.path.realpath(x) for x in found]:
+            found.append(p)
+print("topildi:", [os.path.realpath(p) for p in found])
 if not found:
     raise SystemExit("Sayt papkasi topilmadi")
 for store in found:

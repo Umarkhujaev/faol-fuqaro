@@ -14,6 +14,7 @@ Muddat nazorati: cron har 5 daqiqada `python tick.py` ni ishga tushiradi (u PUBL
 """
 import asyncio
 import hashlib
+from datetime import datetime, timezone
 import logging
 import os
 import sys
@@ -57,9 +58,7 @@ def webhook_secret():
 
 
 def setup_logging():
-    if logging.getLogger().handlers:
-        return
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(process)d %(levelname)s %(message)s",
+    logging.basicConfig(force=True, level=logging.INFO, format="%(asctime)s %(process)d %(levelname)s %(message)s",
                         handlers=[logging.StreamHandler(), logging.FileHandler(os.path.join(BASE, "bot.log"), encoding="utf-8")])
 
 
@@ -77,7 +76,16 @@ async def build(polling=False):
     app = panel.make_app()
     if not polling:
         SimpleRequestHandler(dp, bot, secret_token=webhook_secret()).register(app, path="/api/tg")
-    app.router.add_get("/api/health", lambda r: web.json_response({"ok": True, "bot": me.username, "pid": os.getpid()}))
+    async def health(req):
+        out = {"ok": True, "bot": me.username, "pid": os.getpid()}
+        try:
+            info = await bot.get_webhook_info()
+            out.update(webhook=info.url or None, pending=info.pending_update_count, last_error=info.last_error_message,
+                       last_error_ago_s=int(datetime.now(timezone.utc).timestamp() - info.last_error_date.timestamp()) if info.last_error_date else None)
+        except Exception as e:
+            out["webhook_error"] = str(e)[:200]
+        return web.json_response(out, headers={"Cache-Control": "no-store"})
+    app.router.add_get("/api/health", health)
     return bot, dp, app, me
 
 

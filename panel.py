@@ -9,6 +9,7 @@ Token saytda botdan olingan 6 xonali kod bilan kirganda beriladi (12 soat).
 """
 import hashlib
 import hmac
+import secrets
 import time
 import io
 import logging
@@ -74,7 +75,12 @@ def client_ip(req):
 
 
 def tick_key():
-    return _sign("tick")
+    """Cron kaliti bazada saqlanadi: cron buyrug'i bot tokenini bilmasdan ham ishlay oladi (tick.py)."""
+    k = B.db.kv_get("tick_key")
+    if not k:
+        k = secrets.token_hex(16)
+        B.db.kv_set("tick_key", k)
+    return k
 
 
 def report_json(r, full=True):

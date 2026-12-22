@@ -10,7 +10,7 @@ Sozlamalar (.env yoki muhit o'zgaruvchilari, FAOL_ prefiksi bilan ham bo'ladi):
     BOT_TOKEN       botning maxfiy tokeni (faqat serverdagi .env da)
     PUBLIC_URL      API ning ommaviy manzili, masalan https://markazcrm.uz/faolfuqaro/api
                     (webhook: PUBLIC_URL/tg)
-Muddat nazorati: cron har 5 daqiqada PUBLIC_URL/tick?key=… ni chaqiradi (kalit: python server.py --tick-url).
+Muddat nazorati: cron har 5 daqiqada `python tick.py` ni ishga tushiradi (u PUBLIC_URL/tick ni chaqiradi).
 """
 import asyncio
 import hashlib
@@ -29,6 +29,18 @@ from aiogram.client.default import DefaultBotProperties  # noqa: E402
 from aiogram.enums import ParseMode  # noqa: E402
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler  # noqa: E402
 
+def _restore_db():
+    """Birinchi ishga tushishda kompyuterdagi bazani ko'chirish: FAOL_DB_B64 (gzip+base64) bo'lsa va baza hali yo'q bo'lsa."""
+    import base64
+    import gzip
+    data = os.environ.get("FAOL_DB_B64")
+    path = os.path.join(BASE, os.environ.get("FAOL_DB_PATH") or "faolfuqaro.db")
+    if data and not os.path.exists(path):
+        with open(path, "wb") as f:
+            f.write(gzip.decompress(base64.b64decode(data)))
+
+
+_restore_db()
 import bot as B  # noqa: E402
 
 sys.modules.setdefault("bot", B)
@@ -78,6 +90,9 @@ async def once_per_deploy(bot):
             if info.url != want:
                 await bot.set_webhook(want, secret_token=webhook_secret(), allowed_updates=UPDATES, drop_pending_updates=False)
                 log.info("Webhook o'rnatildi: %s", want)
+        if PUBLIC_URL:
+            B.db.kv_set("public_url", PUBLIC_URL)
+            panel.tick_key()
         if B.db.kv_get("menus") != "v3":
             await B.set_menus(bot)
             B.db.kv_set("menus", "v3")

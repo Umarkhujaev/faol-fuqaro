@@ -30,7 +30,7 @@ window.STORE = (function () {
     const w0 = FMAP.where(a.lat, a.lon) || { r: null, d: null, dn: "Hududdan tashqarida" };
     /* hududni bot aniqlaydi (Toshkent shahri tumanlari aniqroq); bo'lmasa — xaritadan */
     const w = a.reg ? { r: a.reg, d: a.dis || w0.d, dn: a.disn || w0.dn } : w0;
-    return { id: a.id, rid: a.rid, c: a.c, st: a.st, t0: a.t0, reg: w.r, dis: w.d, dist: w.dn, addr: w.dn + " · " + a.lat.toFixed(5) + ", " + a.lon.toFixed(5), txt: a.txt, joins: a.joins, video: a.video, mine: false, plan: a.plan, due: a.due, brig: a.brig || "—", ai: a.ai || null, tl: a.tl, p1: url(a.p1), p2: url(a.p2), pa: url(a.pa), vid: url(a.vid), lat: a.lat, lon: a.lon, rating: a.rating, live: true };
+    return { id: a.id, rid: a.rid, c: a.c, st: a.st, t0: a.t0, reg: w.r, dis: w.d, dist: w.dn, addr: w.dn + " · " + a.lat.toFixed(5) + ", " + a.lon.toFixed(5), txt: a.txt, joins: a.joins, video: a.video, mine: !!a.mine, src: a.src, voice: a.voice, esc: a.esc, plan: a.plan, due: a.due, brig: a.brig || "—", ai: a.ai || null, tl: a.tl, p1: url(a.p1), p2: url(a.p2), pa: url(a.pa), vid: url(a.vid), lat: a.lat, lon: a.lon, rating: a.rating, live: true };
   }
   function ingest(j) {
     const old = new Set(get().R.map(r => r.id)), was = LIVE;
@@ -45,6 +45,7 @@ window.STORE = (function () {
   async function connect() {
     if (!/^https?:$/.test(location.protocol) || /claude|anthropic/i.test(location.hostname)) return false;
     try { get(); await pull(); LIVE = true; } catch (e) { return false; }
+    await bootUser();
     setInterval(async () => { try { if (await pull()) dispatchEvent(new Event("ff:sync")); } catch (e) {} }, 4000);
     return true;
   }
@@ -57,6 +58,49 @@ window.STORE = (function () {
     try { await pull(); } catch (e) {}
     return true;
   }
+
+  /* ---------- foydalanuvchi, bildirishnomalar, hamkorlar ---------- */
+  let ME = null, NOTI = [], PART = [], nseen = 0;
+  try { nseen = +localStorage.getItem("ff-noti-seen") || 0; } catch (e) {}
+  async function call(p, body, method) {
+    const fd = typeof FormData !== "undefined" && body instanceof FormData;
+    const r = await fetch(API + p, { method: method || (body ? "POST" : "GET"), cache: "no-store", headers: fd ? hdr() : hdr(body ? { "Content-Type": "application/json" } : {}), body: body ? (fd ? body : JSON.stringify(body)) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.ok === false) { const e = new Error(j.error || (r.status === 413 ? "Fayl juda katta" : "Server bilan bog'lanib bo'lmadi")); e.status = r.status; e.j = j; throw e; }
+    return j;
+  }
+  function logout() { try { localStorage.removeItem(TK); } catch (e) {} ME = null; sig = ""; pull().then(() => dispatchEvent(new Event("ff:sync"))).catch(() => {}); }
+  async function refreshMe() {
+    if (!tok()) { ME = null; return null; }
+    try { ME = await call("me"); } catch (e) { if (e.status === 401) { try { localStorage.removeItem(TK); } catch (x) {} ME = null; } }
+    return ME;
+  }
+  async function refreshNotices(first) {
+    try {
+      const items = (await call("notices")).items || [], top = NOTI.length ? NOTI[0].id : 0;
+      const fresh = first ? [] : items.filter(n => n.id > top);
+      NOTI = items;
+      if (fresh.length) { dispatchEvent(new CustomEvent("ff:notice", { detail: fresh })); refreshMe().then(() => dispatchEvent(new Event("ff:sync"))); }
+      return fresh.length;
+    } catch (e) { return 0; }
+  }
+  async function refreshPartners() { try { PART = (await call("partners")).items || []; } catch (e) {} }
+  /* yuklash jarayonini ko'rsatish uchun XHR */
+  function upload(p, fd, onp) {
+    return new Promise((ok, no) => {
+      const x = new XMLHttpRequest(); x.open("POST", API + p); const t = tok(); if (t) x.setRequestHeader("X-FF-Token", t);
+      x.upload.onprogress = e => e.lengthComputable && onp && onp(e.loaded / e.total);
+      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} if (x.status >= 200 && x.status < 300 && j.ok) ok(j); else { const e = new Error(j.error || (x.status === 413 ? "Fayllar juda katta" : "Server xatosi (" + x.status + ")")); e.status = x.status; e.j = j; no(e); } };
+      x.onerror = () => no(new Error("Internet aloqasi uzildi. Qayta urinib ko'ring."));
+      x.send(fd);
+    });
+  }
+  async function bootUser() {
+    await Promise.all([refreshMe(), refreshNotices(true), refreshPartners()]);
+    setInterval(async () => { if (await refreshNotices()) dispatchEvent(new Event("ff:sync")); }, 20000);
+  }
+  const unread = () => NOTI.filter(n => n.id > nseen).length;
+  function seen() { nseen = NOTI.length ? NOTI[0].id : nseen; try { localStorage.setItem("ff-noti-seen", nseen); } catch (e) {} }
 
   const due = r => r.plan || r.due || r.t0 + CM[r.c].h * H;
   const open = r => !["hal", "tasdiq", "rejada", "rad"].includes(r.st);
@@ -83,8 +127,8 @@ window.STORE = (function () {
   }
   const allOrgs = list => ORGS.map(o => orgStats(o, list)).sort((a, b) => b.score - a.score);
   function push(r, s, n) { r.st = s; r.tl.push({ t: Date.now(), s, n }); save(); }
-  return { get, save, reset, due, late, level, doneAt, reopened, dueTxt, orgStats, allOrgs, push, left, connect, act, live: () => LIVE, bot: () => BOT, staff: () => STAFF, api: p => API + p,
+  return { get, save, reset, due, late, level, doneAt, reopened, dueTxt, orgStats, allOrgs, push, left, connect, act, live: () => LIVE, bot: () => BOT, me: () => ME, notices: () => NOTI, partners: () => PART, unread, seen, logout, refreshMe, refreshPartners, call, upload, pull: () => pull().then(() => dispatchEvent(new Event("ff:sync"))).catch(() => {}), authed: () => !!(LIVE && ME), staff: () => STAFF, api: p => API + p,
     login: async code => { const r = await fetch(API + "login/code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) }), j = await r.json();
-      if (j.ok && j.token) { try { localStorage.setItem(TK, j.token); } catch (e) {} try { await pull(); dispatchEvent(new Event("ff:sync")); } catch (e) {} }
+      if (j.ok && j.token) { try { localStorage.setItem(TK, j.token); } catch (e) {} sig = ""; ME = j; try { await Promise.all([pull(), refreshMe(), refreshNotices(true)]); dispatchEvent(new Event("ff:sync")); } catch (e) {} }
       return j; } };
 })();

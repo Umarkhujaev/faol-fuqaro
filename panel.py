@@ -366,7 +366,7 @@ async def oversight(req):
 
     def row(r):
         due = B.db.deadline(r)
-        end = B.db.dt(r["done_at"]) or B.db.dt(r["closed_at"]) or n
+        end = n if r["status"] != "hal" else (B.db.dt(r["done_at"]) or B.db.dt(r["closed_at"]) or n)
         return {"id": B.db.code(r["id"]), "c": r["cat"], "org": B.org_name(r), "dis": r["district"], "reg": r["region_id"],
                 "due": ms(r["due"]), "late_h": round(max(0, (end - due).total_seconds()) / 3600, 1), "esc": r["esc"] or 0, "st": r["status"]}
     late_done = []

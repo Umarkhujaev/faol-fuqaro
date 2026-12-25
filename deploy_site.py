@@ -24,6 +24,8 @@ for store in found:
         for f in files:
             src = os.path.join(root, f)
             dst = os.path.join(site, os.path.relpath(src, SRC))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            os.chmod(os.path.dirname(dst), 0o755)
             if os.path.exists(dst) and not os.path.exists(dst + ".old"):
                 shutil.copy2(dst, dst + ".old")
             shutil.copy2(src, dst)

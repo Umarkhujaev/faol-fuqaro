@@ -47,11 +47,19 @@ class Fake(BaseSession):
             return User(id=42, is_bot=True, first_name="Faol Fuqaro", username="faolfuqaro_bot")
         if isinstance(method, GetFile):
             return File(file_id=method.file_id, file_unique_id="u" + method.file_id, file_path=f"photos/{method.file_id}.jpg")
-        if isinstance(method, (SendMessage, SendPhoto, SendDocument)):
+        if type(method).__name__ in ("SendMessage", "SendPhoto", "SendDocument", "SendVoice", "SendVideo", "SendAudio"):
+            from aiogram.types import Document, Video, Voice
             chat = Chat(id=method.chat_id, type="private" if method.chat_id > 0 else "supergroup")
             kw = {}
-            if isinstance(method, SendPhoto):
+            n = type(method).__name__
+            if n == "SendPhoto":
                 kw["photo"] = [PhotoSize(file_id=f"p{self.mid}", file_unique_id=f"up{self.mid}", width=1280, height=720)]
+            if n == "SendVoice":
+                kw["voice"] = Voice(file_id=f"vo{self.mid}", file_unique_id=f"uvo{self.mid}", duration=5)
+            if n == "SendVideo":
+                kw["video"] = Video(file_id=f"vd{self.mid}", file_unique_id=f"uvd{self.mid}", width=640, height=480, duration=9)
+            if n in ("SendDocument", "SendAudio"):
+                kw["document"] = Document(file_id=f"dc{self.mid}", file_unique_id=f"udc{self.mid}")
             return Message(message_id=self.mid, date=now, chat=chat, text=getattr(method, "text", None), **kw)
         if type(method).__name__ == "GetChat":
             from aiogram.types import AcceptedGiftTypes, ChatFullInfo
@@ -130,9 +138,14 @@ async def main():
     check("telefon" in last_text(s).lower(), "start: telefon so'raladi")
     await f(upd(contact=Contact(phone_number="+998901112233", first_name="D", user_id=7)))
     check(B.db.user(7)["phone"] == "998901112233", "telefon saqlandi")
+    check("199-moddasi" in last_text(s) and "1 baravaridan 3 baravarigacha" in last_text(s), "ro'yxatdan keyin MJtK 199 ogohlantirishi")
+    await f(upd(text="📸 Murojaat yuborish"))
+    check("199-moddasi" in last_text(s) and B.db.get(1) is None, "rozilik bermaguncha murojaat boshlanmaydi")
+    await f(cb("wn:"))
+    check(B.db.warned(7), "rozilik saqlandi")
 
     await f(upd(text="📸 Murojaat yuborish"))
-    check("xavf" in last_text(s).lower(), "xavf savoli")
+    check("xavf" in last_text(s).lower() and "2 ta surat" in last_text(s) and "dumaloq" in last_text(s), "eslatma (2 surat, video, ovoz) va xavf savoli")
     await f(cb("d:1"))
     check("101" in last_text(s), "xavf bor → SOS raqamlari")
 
@@ -159,10 +172,11 @@ async def main():
     check("farq" in last_text(s), "bir xil surat rad etildi")
     await f(upd(photo=photo("ph2")))
     check("Video" in last_text(s), "video bosqichi")
-    await f(upd(video=Video(file_id="v1", file_unique_id="uv1", width=1280, height=720, duration=5)))
-    check("10–60" in last_text(s), "qisqa video rad etildi")
+    check("dumaloq" in last_text(s), "video bosqichi: oddiy yoki dumaloq")
+    await f(upd(video=Video(file_id="v1", file_unique_id="uv1", width=1280, height=720, duration=2)))
+    check("3–60" in last_text(s), "juda qisqa video rad etildi")
     await f(upd(video=Video(file_id="v1", file_unique_id="uv1", width=1280, height=720, duration=24)))
-    check("Tavsif" in last_text(s), "video qabul qilindi")
+    check("Izoh" in last_text(s) and "ovozli" in last_text(s), "video qabul qilindi, izoh: matn yoki ovoz")
     await f(upd(text="qisqa"))
     check("kamida" in last_text(s), "qisqa tavsif rad etildi")
     await f(upd(text="Kanalizatsiya qudug'i toshib, oqova suv bolalar maydonchasiga oqmoqda"))
@@ -182,6 +196,7 @@ async def main():
     U2 = User(id=8, is_bot=False, first_name="Aziz")
     p2 = Chat(id=8, type="private")
     B.db.save_user(8, "998907778899", "Aziz")
+    B.db.set_warned(8)
     await f(upd(text="/murojaat", frm=U2, chat=p2))
     await f(cb("d:0", frm=U2, chat=p2))
     await f(cb("c:oqova", frm=U2, chat=p2))
@@ -189,6 +204,20 @@ async def main():
     check("allaqachon" in last_text(s, 8), "50 m ichida dublikat topildi")
     await f(cb(f"j:{r['id']}", frm=U2, chat=p2))
     check(B.db.joiners(1) == [8], "ikkinchi fuqaro qo'shildi")
+
+    # takroriy murojaat: 10 m ichida avtomatik birlashtiriladi
+    U3, p3 = User(id=11, is_bot=False, first_name="Nodira"), Chat(id=11, type="private")
+    B.db.save_user(11, "998905554433", "Nodira")
+    B.db.set_warned(11)
+    await f(upd(text="/murojaat", frm=U3, chat=p3))
+    await f(cb("d:0", frm=U3, chat=p3))
+    await f(cb("c:oqova", frm=U3, chat=p3))
+    await f(upd(location=Location(latitude=41.36513, longitude=69.28462), frm=U3, chat=p3))
+    check("Takroriy murojaat" in last_text(s, 11) and "birlashtirildi" in last_text(s, 11) and 11 in B.db.joiners(1),
+          "10 m ichida takroriy murojaat avtomatik birlashtirildi")
+    check(any("takroriy murojaat keldi" in (getattr(c, "text", "") or "") for c in s.calls), "tashkilotga takroriy murojaat haqida xabar")
+    check(B.db.notices_for(11)[0]["kind"] == "merge", "ilova qo'ng'iroqchasiga bildirishnoma")
+    B.db.c.execute("DELETE FROM joins WHERE user_id=11"); B.db.c.commit()
 
     # operator
     await f(cb("o:acc:1", frm=U, chat=PCHAT))
@@ -244,6 +273,31 @@ async def main():
     await B.tick(bot)
     check(B.db.get(rid3)["esc"] == 3, "elektr 5 soat kechikdi → 3-bosqich")
     check("xalq qabulxonasiga" in last_text(s, -100500), "operatorlarga eskalatsiya xabari")
+    check(any(isinstance(c, SendPhoto) and "3-bosqich" in (c.caption or "") and "Kutayotgan fuqarolar" in (c.caption or "") for c in s.calls[-12:]),
+          "xalq qabulxonasi bo'limiga kartochka va kechikish")
+    ov = B.oversight_text(B.oversight_stats())
+    check("Muddati o'tgan" in ov and "Kechikib hal qilingan" in ov and B.db.code(rid3) in ov, "kunlik nazorat hisoboti")
+
+    # ovozli izoh bilan murojaat
+    from aiogram.types import Voice
+    from aiogram.methods import SendVoice
+    await f(upd(text="/murojaat"))
+    await f(cb("d:0"))
+    await f(cb("c:daraxt"))
+    await f(upd(location=Location(latitude=41.3000, longitude=69.2400)))
+    await f(upd(photo=photo("ph5")))
+    await f(upd(photo=photo("ph6")))
+    await f(cb("v:skip"))
+    await f(upd(voice=Voice(file_id="vo1", file_unique_id="uvo1", duration=1)))
+    check("2–120" in last_text(s), "juda qisqa ovozli xabar rad etildi")
+    await f(upd(voice=Voice(file_id="vo1", file_unique_id="uvo1", duration=9)))
+    check("Ovozli izoh qabul qilindi" in last_text(s), "ovozli izoh qabul qilindi")
+    await f(cb("dv:go"))
+    check(any(isinstance(c, SendPhoto) and "ovozli izoh" in (c.caption or "") for c in s.calls[-4:]), "oldindan ko'rishda ovozli izoh")
+    await f(cb("s:ok"))
+    rv = B.db.c.execute("SELECT * FROM reports WHERE voice IS NOT NULL ORDER BY id DESC").fetchone()
+    check(rv and rv["voice"] == "voice:vo1", "ovozli izoh bazada")
+    check(any(isinstance(c, SendVoice) and c.chat_id == -100500 for c in s.calls[-8:]), "ovozli izoh tashkilot kartochkasiga yuborildi")
 
     # avtomatik tasdiq
     rid4 = B.db.create(7, dict(cat="chiroq", lat=41.32, lon=69.22, text="Chiroqlar yonmayapti butun ko'chada", photo1="a", photo2="b"))
@@ -304,7 +358,8 @@ async def main():
     await f(upd(text="/start login_new777", frm=U3, chat=p3))
     check("Raqamni ulashish" in str(s.calls[-1]), "yangi fuqarodan raqam so'raladi")
     await f(upd(contact=Contact(phone_number="+998935550011", first_name="Nodira", user_id=9), frm=U3, chat=p3))
-    check(B.db.login_get("new777") is not None and "Sayt yoki ilovaga qayting" in last_text(s, 9), "raqam ulashilgach kirish tasdiqlandi")
+    check(B.db.login_get("new777") is not None and any("Sayt yoki ilovaga qayting" in (getattr(c, "text", "") or "") for c in s.calls[-4:]), "raqam ulashilgach kirish tasdiqlandi")
+    check("199-moddasi" in last_text(s, 9), "yangi foydalanuvchiga MJtK ogohlantirishi ham ko'rsatildi")
     # ilova/sayt uchun 6 xonali kod
     await f(upd(text="/kod"))
     import re as _re
@@ -315,13 +370,16 @@ async def main():
     await f(upd(text="/start login", frm=U4, chat=p4))
     check("Raqamni ulashish" in str(s.calls[-1]), "ro'yxatdan o'tmagan: avval raqam so'raladi")
     await f(upd(contact=Contact(phone_number="+998977770022", first_name="Sardor", user_id=10), frm=U4, chat=p4))
-    mt = _re.search(r"<code>(\d{6})</code>", last_text(s, 10))
+    mt = next((m for m in (_re.search(r"<code>(\d{6})</code>", getattr(c, "text", "") or "") for c in reversed(s.calls[-5:])) if m), None)
     check(mt is not None and B.db.code_use(mt.group(1))["phone"].endswith("0022"), "raqam ulashilgach kod keldi va ishlaydi")
     await f(upd(text="🔑 Kirish kodi", frm=U4, chat=p4))
     check("<code>" in last_text(s, 10), "«Kirish kodi» tugmasi")
 
     # deep-link: toifa oldindan tanlangan
     await f(upd(text="/start cat_daraxt", frm=U3, chat=p3))
+    check("199-moddasi" in last_text(s, 9), "rozilik bermagan foydalanuvchi: avval ogohlantirish")
+    await f(cb("wn:new:daraxt", frm=U3, chat=p3))
+    check("Xavf tekshiruvi" in last_text(s, 9), "roziligdan keyin murojaat davom etdi (toifa saqlangan)")
     await f(cb("d:0", frm=U3, chat=p3))
     check("Daraxt sinishi" in last_text(s, 9) and "Joylashuv" in last_text(s, 9), "cat_ havola: toifa so'ralmasdan joylashuvga o'tdi")
     await f(upd(text="❌ Bekor qilish", frm=U3, chat=p3))

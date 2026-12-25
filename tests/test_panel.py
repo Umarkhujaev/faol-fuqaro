@@ -55,11 +55,66 @@ async def main():
         check(res.status == 403, "soxta token rad etildi")
         c7 = B.db.code_new(7)
         j = await (await h.post("http://127.0.0.1:18080/api/login/code", json={"code": c7})).json()
-        check(j["ok"] and "token" not in j, "oddiy fuqaroga token berilmaydi")
+        check(j["ok"] and j.get("token") and not j.get("staff"), "fuqaroga ilova tokeni beriladi (xodim emas)")
+        CT = {"X-FF-Token": j["token"]}
+        res = await h.post("http://127.0.0.1:18080/api/action", json={"rid": r1, "act": "acc"}, headers=CT)
+        check(res.status == 403, "fuqaro tokeni bilan operator amali rad etildi")
+        st7 = await (await h.get("http://127.0.0.1:18080/api/state", headers=CT)).json()
+        mine = [x for x in st7["reports"] if x["mine"]]
+        check(len(mine) == 3 and mine[0]["txt"], "fuqaro o'z murojaatlarini to'liq ko'radi")
+        me = await (await h.get("http://127.0.0.1:18080/api/me", headers=CT)).json()
+        check(me["name"] == "Dilshoda" and not me["warned"] and len(me["reports"]) == 3, "api/me")
+
+        # ilovadan murojaat
+        from test_flow import JPG
+        def form(**kw):
+            fd = aiohttp.FormData()
+            for k, v in dict(cat="daraxt", lat="41.2800", lon="69.2000", text="Shamolda katta daraxt yiqilib yo'lni to'sdi").items():
+                fd.add_field(k, kw.pop(k, v))
+            for k, (data, name, ct) in kw.items():
+                fd.add_field(k, data, filename=name, content_type=ct)
+            return fd
+        files = dict(photo1=(JPG, "a.jpg", "image/jpeg"), photo2=(JPG[:-2] + b"\xff\xd9", "b.jpg", "image/jpeg"))
+        res = await h.post("http://127.0.0.1:18080/api/report", data=form(**files), headers=CT)
+        jj = await res.json()
+        check(res.status == 403 and jj.get("need_warn"), "ilova: MJtK roziligisiz murojaat qabul qilinmaydi")
+        await h.post("http://127.0.0.1:18080/api/warn", headers=CT)
+        check(B.db.warned(7), "api/warn: rozilik saqlandi")
+        res = await h.post("http://127.0.0.1:18080/api/report", data=form(photo1=files["photo1"]), headers=CT)
+        check(res.status == 400 and "2 ta surat" in (await res.json())["error"], "ilova: 2 ta surat majburiy")
+        res = await h.post("http://127.0.0.1:18080/api/report", data=form(lat="43.2", lon="76.9", **files), headers=CT)
+        check(res.status == 400 and "tashqarida" in (await res.json())["error"], "ilova: O'zbekistondan tashqari rad etildi")
+        n0 = len(s.calls)
+        files["voice"] = (b"OggS" + b"0" * 200, "izoh.ogg", "audio/ogg")
+        res = await h.post("http://127.0.0.1:18080/api/report", data=form(**files), headers=CT)
+        jj = await res.json()
+        rr = B.db.c.execute("SELECT * FROM reports ORDER BY id DESC").fetchone()
+        check(res.status == 200 and jj["ok"] and not jj["merged"] and rr["source"] == "app" and rr["voice"], f"ilova: murojaat yaratildi {jj.get('id')}")
+        check(any(isinstance(c, SendPhoto) and c.chat_id == -100500 and jj["id"] in (c.caption or "") for c in s.calls[n0:]),
+              "ilovadagi murojaat operatorlar guruhiga tushdi (bot bilan integratsiya)")
+        check(any(isinstance(c, SendPhoto) and c.chat_id == 7 and "ilovadan" in (c.caption or "") for c in s.calls[n0:]),
+              "fuqaroga botda ham kartochka keldi")
+        res = await h.post("http://127.0.0.1:18080/api/report", data=form(lat="41.28003", lon="69.20004", **files), headers=CT)
+        jj = await res.json()
+        check(jj["ok"] and jj["merged"] and "o'zingiz" in jj["text"], "ilova: 10 m ichida takroriy — yangi murojaat ochilmadi")
+        nt = await (await h.get("http://127.0.0.1:18080/api/notices", headers=CT)).json()
+        check(nt["items"] and nt["items"][0]["kind"] == "new", "qo'ng'iroqcha: murojaat qabul qilindi bildirishnomasi")
+        ov = await (await h.get("http://127.0.0.1:18080/api/oversight")).json()
+        check(ov["ok"] and ov["open"] >= 3 and "overdue_list" in ov, "api/oversight: jamoatchilik nazorati")
+        pa = await h.post("http://127.0.0.1:18080/api/partner_apply", json={"name": "Ali", "org": "Yashil Do'kon MChJ", "phone": "+998 90 123 45 67", "kind": "homiy", "msg": "Ball evaziga chegirma"})
+        check((await pa.json())["ok"] and any("hamkorlik arizasi" in (getattr(c, "text", "") or "") for c in s.calls[-3:]), "hamkorlik arizasi adminga yetdi")
+        bad = await h.post("http://127.0.0.1:18080/api/broadcast", json={"title": "Test", "text": "Salom hammaga"}, headers=CT)
+        check(bad.status == 403, "fuqaro umumiy xabar yubora olmaydi")
         B.db.save_user(900, "998900000900", "Admin")
         j = await (await h.post("http://127.0.0.1:18080/api/login/code", json={"code": B.db.code_new(900)})).json()
         check(j["ok"] and j.get("staff") and j.get("token"), "administratorga token beriladi")
         TOK = {"X-FF-Token": j["token"]}
+        bc = await (await h.post("http://127.0.0.1:18080/api/broadcast", json={"title": "Shanbalik", "text": "Shanba kuni mahallada obodonlashtirish"}, headers=TOK)).json()
+        nt = await (await h.get("http://127.0.0.1:18080/api/notices")).json()
+        check(bc["ok"] and nt["items"][0]["title"] == "Shanbalik" and nt["items"][0]["all"], "admin: hammaga e'lon → ilova qo'ng'iroqchasi")
+        pr = await (await h.post("http://127.0.0.1:18080/api/partners", json={"name": "Hamkor", "url": "https://example.uz", "offer": "10% chegirma"}, headers=TOK)).json()
+        pl = await (await h.get("http://127.0.0.1:18080/api/partners")).json()
+        check(pr["ok"] and pl["items"][0]["name"] == "Hamkor", "admin: hamkor brend qo'shildi")
         st2 = await (await h.get("http://127.0.0.1:18080/api/state", headers=TOK)).json()
         check(st2["staff"] and st2["reports"][0]["txt"].startswith("Kanalizatsiya"), "token bilan to'liq ma'lumot")
         f = await h.get("http://127.0.0.1:18080/api/file/AgACnotours")

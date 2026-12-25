@@ -232,3 +232,29 @@ HELP = (
     "Tashkilot operatorlari uchun: /menid — Telegram ID, /guruh — guruh ID si, "
     "/stat — statistika, /export — CSV."
 )
+
+
+# ---------------- 2026-12: integratsiya va mas'uliyat ----------------
+DUP_AUTO_M = 10      # shu radiusda shu turdagi ochiq murojaat bo'lsa — avtomatik birlashtiriladi (takroriy murojaat)
+VIDEO_MIN_S, VIDEO_MAX_S = 3, 60
+VOICE_MAX_S = 120
+
+MJTK = ("⚖️ <b>Mas'uliyat haqida ogohlantirish</b>\n\n"
+        "Faol Fuqaro orqali yuborilgan har bir murojaat mas'ul tashkilotga rasmiy topshiriq sifatida yuboriladi va "
+        "brigadalar joyiga chiqadi.\n\n"
+        "🚫 <b>Qasddan yolg'on murojaat yuborish taqiqlanadi.</b>\n"
+        "• Platformada: yolg'on deb topilgan murojaat uchun <b>−100 Yashil ball</b> va vaqtincha bloklash.\n"
+        "• Qonunda: ichki ishlar organlari, yong'in xizmati, tez tibbiy yordam va boshqa maxsus xizmatlarni "
+        "qasddan aldab chaqirish O'zbekiston Respublikasi <b>Ma'muriy javobgarlik to'g'risidagi kodeksining 199-moddasi</b> "
+        "bo'yicha bazaviy hisoblash miqdorining <b>1 baravaridan 3 baravarigacha</b> jarimaga sabab bo'ladi.\n\n"
+        "✅ Faqat o'zingiz ko'rgan, haqiqiy muammo haqida, joyida olingan surat bilan xabar bering.")
+
+MJTK_SHORT = ("⚖️ Eslatma: qasddan yolg'on murojaat — −100 ball; maxsus xizmatlarni aldab chaqirish — "
+              "MJtK 199-modda (BHM ning 1–3 baravari jarima).")
+
+PRE_REPORT = ("📋 <b>Murojaat uchun nima kerak</b>\n\n"
+              "📸 <b>2 ta surat</b> — majburiy, joyida hozir olingan: umumiy ko'rinish va yaqin ko'rinish\n"
+              "📍 <b>Joylashuv</b> — muammo turgan joydan (GPS)\n"
+              "🎥 <b>Video</b> — ixtiyoriy: oddiy video yoki dumaloq video-xabar (3–60 soniya), +5 ball\n"
+              "🎙 <b>Izoh</b> — matn yozing yoki ovozli xabar yuboring\n\n"
+              "⏱ Hammasi 1–2 daqiqa. Bir joydagi bir xil muammo ikkinchi marta yuborilsa, tizim uni avtomatik birlashtiradi.")

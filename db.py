@@ -33,15 +33,22 @@ class DB:
         CREATE TABLE IF NOT EXISTS invites(token TEXT PRIMARY KEY, org TEXT, t TEXT, used INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS topics(chat INTEGER, org TEXT, thread INTEGER, PRIMARY KEY(chat, org));
         CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
+        CREATE TABLE IF NOT EXISTS notices(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, rid INTEGER, kind TEXT, title TEXT, text TEXT, t TEXT);
+        CREATE INDEX IF NOT EXISTS notices_uid ON notices(uid);
+        CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, url TEXT, logo TEXT, offer TEXT, t TEXT);
+        CREATE TABLE IF NOT EXISTS partner_apps(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, org TEXT, phone TEXT, kind TEXT, msg TEXT, ip TEXT, t TEXT);
         """)
         cols = {r[1] for r in self.c.execute("PRAGMA table_info(reports)")}
         for col, typ in (("rating", "INTEGER"), ("ai", "INTEGER"), ("org", "TEXT"), ("thread", "INTEGER"),
                          ("region_id", "TEXT"), ("region", "TEXT"), ("district_id", "TEXT"), ("district", "TEXT"),
                          ("fake_by", "TEXT"), ("fake_reason", "TEXT"), ("fake_photo", "TEXT"), ("fake_at", "TEXT"),
                          ("prev_status", "TEXT"), ("verdict_by", "TEXT"), ("appeal_text", "TEXT"), ("appeal_photo", "TEXT"),
-                         ("appeal_at", "TEXT"), ("appeal_state", "TEXT")):
+                         ("appeal_at", "TEXT"), ("appeal_state", "TEXT"), ("voice", "TEXT"), ("source", "TEXT")):
             if col not in cols:
                 self.c.execute(f"ALTER TABLE reports ADD COLUMN {col} {typ}")
+        ucols = {r[1] for r in self.c.execute("PRAGMA table_info(users)")}
+        if "warned" not in ucols:
+            self.c.execute("ALTER TABLE users ADD COLUMN warned TEXT")
         rcols = {r[1] for r in self.c.execute("PRAGMA table_info(reps)")}
         for col in ("region_id", "district_id"):
             if col not in rcols:
@@ -104,9 +111,10 @@ class DB:
     def create(self, uid, d):
         n = self.now()
         due = n + timedelta(hours=CATS[d["cat"]]["h"])
-        cur = self.c.execute("""INSERT INTO reports(user_id, cat, status, lat, lon, text, photo1, photo2, uniq1, uniq2, video, created, due, ai)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (uid, d["cat"], "yangi", d["lat"], d["lon"], d["text"], d["photo1"], d["photo2"],
-                                                    d.get("uniq1"), d.get("uniq2"), d.get("video"), n.isoformat(), due.isoformat(), d.get("ai")))
+        cur = self.c.execute("""INSERT INTO reports(user_id, cat, status, lat, lon, text, photo1, photo2, uniq1, uniq2, video, created, due, ai, voice, source)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (uid, d["cat"], "yangi", d["lat"], d["lon"], d["text"], d["photo1"], d["photo2"],
+                                                    d.get("uniq1"), d.get("uniq2"), d.get("video"), n.isoformat(), due.isoformat(), d.get("ai"),
+                                                    d.get("voice"), d.get("source") or "bot"))
         rid = cur.lastrowid
         self.log(rid, "yangi", "Fuqaro yubordi")
         return rid
@@ -304,6 +312,58 @@ class DB:
 
     def all_reports(self):
         return self.c.execute("SELECT * FROM reports ORDER BY id").fetchall()
+
+    def user_reports(self, uid):
+        return [r[0] for r in self.c.execute("SELECT id FROM reports WHERE user_id=? UNION SELECT report_id FROM joins WHERE user_id=?", (uid, uid))]
+
+    # ---------- MJtK 199 ogohlantirishi ----------
+    def warned(self, uid):
+        u = self.user(uid)
+        return bool(u and u["warned"])
+
+    def set_warned(self, uid):
+        self.c.execute("UPDATE users SET warned=? WHERE id=?", (self.now().isoformat(), uid))
+        self.c.commit()
+
+    # ---------- bildirishnomalar (ilova qo'ng'iroqchasi) ----------
+    def notice_add(self, uid, title, text, rid=None, kind="info"):
+        """uid=None — hammaga (administrator e'loni)."""
+        cur = self.c.execute("INSERT INTO notices(uid, rid, kind, title, text, t) VALUES(?,?,?,?,?,?)",
+                             (uid, rid, kind, title[:120], text[:2000], self.now().isoformat()))
+        self.c.commit()
+        return cur.lastrowid
+
+    def notices_for(self, uid, limit=50):
+        if uid:
+            q = "SELECT * FROM notices WHERE uid IS NULL OR uid=? ORDER BY id DESC LIMIT ?"
+            return self.c.execute(q, (uid, limit)).fetchall()
+        return self.c.execute("SELECT * FROM notices WHERE uid IS NULL ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+
+    def all_user_ids(self):
+        return [r[0] for r in self.c.execute("SELECT id FROM users WHERE phone IS NOT NULL")]
+
+    # ---------- hamkorlar ----------
+    def partners(self):
+        return self.c.execute("SELECT * FROM partners ORDER BY id").fetchall()
+
+    def partner_add(self, name, url, logo, offer):
+        cur = self.c.execute("INSERT INTO partners(name, url, logo, offer, t) VALUES(?,?,?,?,?)", (name, url, logo, offer, self.now().isoformat()))
+        self.c.commit()
+        return cur.lastrowid
+
+    def partner_del(self, pid):
+        self.c.execute("DELETE FROM partners WHERE id=?", (pid,))
+        self.c.commit()
+
+    def partner_app_add(self, name, org, phone, kind, msg, ip):
+        cur = self.c.execute("INSERT INTO partner_apps(name, org, phone, kind, msg, ip, t) VALUES(?,?,?,?,?,?,?)",
+                             (name, org, phone, kind, msg, ip, self.now().isoformat()))
+        self.c.commit()
+        return cur.lastrowid
+
+    def partner_apps_recent(self, ip, minutes=60):
+        since = (self.now() - timedelta(minutes=minutes)).isoformat()
+        return self.c.execute("SELECT COUNT(*) FROM partner_apps WHERE ip=? AND t>?", (ip, since)).fetchone()[0]
 
 
 def haversine(lat1, lon1, lat2, lon2):

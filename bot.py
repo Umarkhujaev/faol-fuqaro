@@ -29,7 +29,8 @@ import hudud
 import saralash
 from db import DB
 from texts import (APPEAL_DAYS, CAT_ORG, FAIR, FAKE_MIN, GUIDE, ORGS, SECS, CATS, CHECK_BONUS, CONFIRM_HOURS, DESC_MIN, DUP_RADIUS_M, FAKE_PENALTY, HELP, JOIN_BONUS, MONTH_LIMIT,
-                   NIZOM, REWARDS, SOS, STATUS, VIDEO_BONUS, WELCOME, fmt_hours, level)
+                   NIZOM, REWARDS, SOS, STATUS, VIDEO_BONUS, WELCOME, fmt_hours, level,
+                   DUP_AUTO_M, MJTK, PRE_REPORT, VIDEO_MAX_S, VIDEO_MIN_S, VOICE_MAX_S)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 log = logging.getLogger("faolfuqaro")
@@ -66,7 +67,7 @@ if os.path.exists(SETTINGS):
 TOKEN = ENV.get("BOT_TOKEN", "")
 OP_CHAT = int(ENV["OPERATOR_CHAT_ID"]) if ENV.get("OPERATOR_CHAT_ID", "").lstrip("-").isdigit() else None
 ADMINS = {int(x) for x in ENV.get("ADMIN_IDS", "").replace(" ", "").split(",") if x.lstrip("-").isdigit()}
-WEB_URL = ENV.get("WEB_URL", "")
+WEB_URL = ENV.get("WEB_URL") or "https://markazcrm.uz/faolfuqaro/"
 PANEL_HOST = ENV.get("PANEL_HOST", "127.0.0.1")
 PANEL_PORT = int(ENV.get("PANEL_PORT", "8080") or 8080)
 PANEL_URL = f"http://localhost:{PANEL_PORT}/"
@@ -502,6 +503,30 @@ async def got_phone(m: Message, state: FSMContext, bot: Bot):
     d = await state.get_data()
     then = d.get("then")
     await state.clear()
+    if not db.warned(m.from_user.id):
+        if then and (then == "code" or then.startswith("login:")):
+            # sayt/ilovaga kirish to'xtamaydi; ogohlantirish murojaat yuborishdan oldin majburiy
+            await after_phone(m, state, bot, then)
+            return await show_warning(m, None)
+        await m.answer("✅ Raqam tasdiqlandi.", reply_markup=main_kb())
+        return await show_warning(m, then)
+    await after_phone(m, state, bot, then)
+
+
+async def show_warning(m: Message, then=None):
+    """MJtK 199 — mas'uliyat haqida ogohlantirish. Rozilik bosilmaguncha murojaat yuborib bo'lmaydi."""
+    await m.answer(MJTK, reply_markup=ik([[("✅ Tanishdim va roziman", f"wn:{then or ''}"[:64])]]))
+
+
+@router.callback_query(F.data.startswith("wn:"))
+async def warning_ok(q: CallbackQuery, state: FSMContext, bot: Bot):
+    db.set_warned(q.from_user.id)
+    await q.message.edit_reply_markup(reply_markup=None)
+    await q.answer("Rahmat! Endi murojaat yuborishingiz mumkin.")
+    await after_phone(q.message.model_copy(update={"from_user": q.from_user}), state, bot, q.data[3:] or None)
+
+
+async def after_phone(m: Message, state: FSMContext, bot: Bot, then=None):
     if then == "code":
         await m.answer("✅ Raqam tasdiqlandi.", reply_markup=main_kb())
         return await send_code(m, state)
@@ -510,9 +535,9 @@ async def got_phone(m: Message, state: FSMContext, bot: Bot):
         await m.answer("✅ <b>Raqam tasdiqlandi.</b>\nSayt yoki ilovaga qayting — kirish avtomatik davom etadi.\n\n"
                        "🔒 Ismingiz va raqamingiz ommaga ham, tashkilotga ham ko'rsatilmaydi.", reply_markup=main_kb())
         return
-    await m.answer("✅ Raqam tasdiqlandi.", reply_markup=main_kb())
     if then and then.startswith("new"):
-        await new_report(m, state, bot, pre=then[4:] or None)
+        return await new_report(m, state, bot, pre=then[4:] or None)
+    await m.answer("Quyidagi menyudan tanlang 👇", reply_markup=main_kb())
 
 
 @router.message(R.phone, ~F.text.startswith("/"))
@@ -678,10 +703,12 @@ async def new_report(m: Message, state: FSMContext, bot: Bot, pre=None):
         await ask_phone(m, state, then="new:" + (pre or ""))
         return
     await state.clear()
+    if not db.warned(m.from_user.id):
+        return await show_warning(m, "new:" + (pre or ""))
     await state.set_state(R.danger)
     if pre:
         await state.update_data(pre=pre)
-    await m.answer("<b>1/6 · Xavf tekshiruvi</b>\n\nHozir kimningdir <b>hayoti yoki sog'lig'iga xavf</b> bormi?\n"
+    await m.answer(PRE_REPORT + "\n\n<b>1/6 · Xavf tekshiruvi</b>\n\nHozir kimningdir <b>hayoti yoki sog'lig'iga xavf</b> bormi?\n"
                    "<i>Yong'in, uzilib tushgan tok simi, gaz hidi, bino qulashi, jarohat.</i>",
                    reply_markup=ik([[("🆘 Ha, xavf bor", "d:1")], [("✅ Yo'q, xavf yo'q", "d:0")]]))
 
@@ -762,6 +789,11 @@ async def got_loc(m: Message, state: FSMContext):
         return
     d = await state.update_data(lat=lat, lon=lon, **w)
     await m.answer(f"📍 Hudud aniqlandi: <b>{w['district']}</b>, {w['region']}")
+    same = db.nearby_open(d["cat"], lat, lon, DUP_AUTO_M)
+    if same:
+        await state.clear()
+        res = await merge_duplicate(m.bot, same[0], m.from_user.id)
+        return await m.answer(res["text"], reply_markup=main_kb())
     near = db.nearby_open(d["cat"], lat, lon, DUP_RADIUS_M)
     if near:
         r, dist = near
@@ -800,6 +832,29 @@ async def dup_choice(q: CallbackQuery, state: FSMContext):
     await ask_photo(q.message, state, 1)
 
 
+async def merge_duplicate(bot, r, uid):
+    """Takroriy murojaat: yangi murojaat ochilmaydi, fuqaro mavjudiga qo'shiladi. Hal bo'lganda hammaga xabar boradi."""
+    code = db.code(r["id"])
+    if r["user_id"] == uid:
+        return dict(ok=True, merged=True, id=code, text=f"🔁 Bu joydagi shu muammoni o'zingiz allaqachon yuborgansiz: <b>{code}</b>. "
+                                                       "Holatini «📋 Murojaatlarim» bo'limida kuzating.")
+    fresh = db.join(r["id"], uid)
+    org = org_name(r)
+    if fresh:
+        db.log(r["id"], r["status"], "Takroriy murojaat avtomatik birlashtirildi")
+        n = len(db.joiners(r["id"])) + 1
+        await refresh_op(bot, db.get(r["id"]))
+        await ops_reply(bot, r, f"🔁 <b>{code}</b>: shu joydan takroriy murojaat keldi va birlashtirildi — endi <b>{n}</b> fuqaro kutmoqda.")
+        db.notice_add(uid, f"{code} — takroriy murojaat", f"Bu muammo allaqachon {org} tomonidan ko'rib chiqilmoqda. "
+                      f"Siz unga qo'shildingiz: hal bo'lganda xabar olasiz va +{JOIN_BONUS} ball.", rid=r["id"], kind="merge")
+    st, em = STATUS[r["status"]]
+    return dict(ok=True, merged=True, id=code, text=(
+        f"🔁 <b>Takroriy murojaat</b>\n\nAynan shu joyda ({DUP_AUTO_M} m ichida) bu muammo allaqachon yuborilgan: <b>{code}</b>.\n"
+        f"🏢 Uni <b>{org}</b> ko'rib chiqmoqda · holati: {em} {st}.\n\n"
+        + (f"✅ Murojaatingiz unga avtomatik birlashtirildi. Hal bo'lganda sizga ham xabar keladi va +{JOIN_BONUS} ball olasiz."
+           if fresh else "Siz bu murojaatga avval qo'shilgansiz — holat o'zgarsa xabar beraman.")))
+
+
 async def ask_photo(m: Message, state: FSMContext, k):
     await state.set_state(R.photo1 if k == 1 else R.photo2)
     txt = ("<b>4/6 · 1-surat: umumiy ko'rinish</b>\nJoy taniladigan qilib, hozir suratga oling (📎 → Kamera)."
@@ -835,8 +890,12 @@ async def got_photo(m: Message, state: FSMContext, bot: Bot):
             return
         await state.update_data(photo2=p.file_id, uniq2=p.file_unique_id)
         await state.set_state(R.video)
-        await m.answer(f"✅ Qabul qilindi · {why}\n\n<b>5/6 · Video (ixtiyoriy)</b>\n10–60 soniyalik video yuboring "
-                       f"(+{VIDEO_BONUS} ball) yoki o'tkazib yuboring.", reply_markup=ik([[("⏭ O'tkazib yuborish", "v:skip")]]))
+        await m.answer(f"✅ Qabul qilindi · {why}\n\n<b>5/6 · Video (ixtiyoriy)</b>\n"
+                       f"Muammo harakatda ko'rinsa (oqayotgan suv, uchqun, tiqilib qolgan transport) — video yuboring, +{VIDEO_BONUS} ball:\n"
+                       f"• 🎥 <b>oddiy video</b> — 📎 → Kamera → video, yoki\n"
+                       f"• ⭕ <b>dumaloq video-xabar</b> — mikrofon tugmasini bir marta bosib kamera belgisiga o'tkazing va bosib turing.\n"
+                       f"Davomiyligi {VIDEO_MIN_S}–{VIDEO_MAX_S} soniya. Kerak bo'lmasa — o'tkazib yuboring.",
+                       reply_markup=ik([[("⏭ Videosiz davom etish", "v:skip")]]))
 
 
 @router.message(StateFilter(R.photo1, R.photo2), F.document)
@@ -852,10 +911,13 @@ async def photo_other(m: Message):
 @router.message(R.video, F.video | F.video_note)
 async def got_video(m: Message, state: FSMContext):
     v = m.video or m.video_note
-    if not 10 <= (v.duration or 0) <= 60:
-        await m.answer(f"Video davomiyligi {v.duration} s. 10–60 soniya bo'lishi kerak.")
+    if m.forward_origin:
+        return await m.answer("Boshqa joydan uzatilgan video qabul qilinmaydi. Joyida o'zingiz oling.")
+    if not VIDEO_MIN_S <= (v.duration or 0) <= VIDEO_MAX_S:
+        await m.answer(f"Video davomiyligi {v.duration} s. {VIDEO_MIN_S}–{VIDEO_MAX_S} soniya bo'lishi kerak.")
         return
     await state.update_data(video=v.file_id)
+    await m.answer(("⭕ Dumaloq video" if m.video_note else "🎥 Video") + f" qabul qilindi · +{VIDEO_BONUS} ball")
     await ask_desc(m, state)
 
 
@@ -868,12 +930,39 @@ async def skip_video(q: CallbackQuery, state: FSMContext):
 
 @router.message(R.video, ~F.text.startswith("/"))
 async def video_other(m: Message):
-    await m.answer("🎥 Video yuboring yoki «O'tkazib yuborish» tugmasini bosing.")
+    await m.answer("🎥 Oddiy yoki dumaloq video yuboring, yoki «Videosiz davom etish» tugmasini bosing.")
 
 
 async def ask_desc(m: Message, state: FSMContext):
     await state.set_state(R.desc)
-    await m.answer("<b>6/6 · Tavsif</b>\nNima bo'ldi, qachondan beri, kimga xalaqit beryapti? (kamida 15 belgi)", reply_markup=cancel_kb())
+    await m.answer("<b>6/6 · Izoh</b>\nNima bo'ldi, qachondan beri, kimga xalaqit beryapti?\n\n"
+                   f"✍️ Matn bilan yozing (kamida {DESC_MIN} belgi) <b>yoki</b>\n"
+                   f"🎙 <b>ovozli xabar</b> yuboring — mikrofon tugmasini bosib gapiring (2–{VOICE_MAX_S} soniya).", reply_markup=cancel_kb())
+
+
+@router.message(R.desc, F.voice)
+async def got_voice(m: Message, state: FSMContext, bot: Bot):
+    v = m.voice
+    if m.forward_origin:
+        return await m.answer("Uzatilgan ovozli xabar qabul qilinmaydi — o'zingiz gapiring.")
+    if not 2 <= (v.duration or 0) <= VOICE_MAX_S:
+        return await m.answer(f"Ovozli xabar {v.duration} s. 2–{VOICE_MAX_S} soniya bo'lsin.")
+    d = await state.get_data()
+    await state.update_data(voice=f"voice:{v.file_id}")
+    if d.get("text"):
+        return await to_confirm(m, state, bot, d["text"])
+    await m.answer("🎙 Ovozli izoh qabul qilindi.\nXohlasangiz qisqa matn ham yozing yoki shu holicha davom eting.",
+                   reply_markup=ik([[("➡️ Matnsiz davom etish", "dv:go")]]))
+
+
+@router.callback_query(R.desc, F.data == "dv:go")
+async def voice_only(q: CallbackQuery, state: FSMContext, bot: Bot):
+    await q.message.edit_reply_markup(reply_markup=None)
+    await q.answer()
+    d = await state.get_data()
+    if not d.get("voice"):
+        return await ask_desc(q.message, state)
+    await to_confirm(q.message, state, bot, "🎙 Ovozli izoh ilova qilingan")
 
 
 @router.message(R.desc, F.text, ~F.text.startswith("/"))
@@ -881,9 +970,14 @@ async def got_desc(m: Message, state: FSMContext, bot: Bot):
     t = m.text.strip()
     if t == B_CANCEL:
         return await cancel(m, state)
-    if len(t) < DESC_MIN:
-        await m.answer(f"Batafsilroq yozing (kamida {DESC_MIN} belgi).")
+    d = await state.get_data()
+    if len(t) < DESC_MIN and not d.get("voice"):
+        await m.answer(f"Batafsilroq yozing (kamida {DESC_MIN} belgi) yoki 🎙 ovozli xabar yuboring.")
         return
+    await to_confirm(m, state, bot, t)
+
+
+async def to_confirm(m: Message, state: FSMContext, bot: Bot, t: str):
     d = await state.update_data(text=t[:1000])
     await state.set_state(R.confirm)
     c = CATS[d["cat"]]
@@ -894,7 +988,7 @@ async def got_desc(m: Message, state: FSMContext, bot: Bot):
     await m.answer_photo(BufferedInputFile(img, "preview.jpg"),
                          caption=f"<b>Tekshiring</b>\n{c['e']} {c['n']}\n🏢 {ORGS[saralash.analyze(d['cat'], t)['org']]['n']}\n"
                                  f"📍 {d.get('district', '')}, {d.get('region', '')}\n⏱ Muddat: {fmt_hours(c['h'])}\n"
-                                 f"📷 2 ta surat{' + video' if d.get('video') else ''}\n📝 {t[:300]}",
+                                 f"📷 2 ta surat{' + video' if d.get('video') else ''}{' + 🎙 ovozli izoh' if d.get('voice') else ''}\n📝 {esc(t[:300])}",
                          reply_markup=ik([[("✅ Yuborish", "s:ok")], [("↩️ Qaytadan boshlash", "s:no")]]))
     await m.answer("👆 Ma'lumotlar to'g'ri bo'lsa, «Yuborish» ni bosing.", reply_markup=main_kb())
 
@@ -912,7 +1006,12 @@ async def submit(q: CallbackQuery, state: FSMContext, bot: Bot):
         await bot.send_chat_action(q.message.chat.id, "upload_photo")
     except Exception:
         pass
-    rid = db.create(q.from_user.id, d)
+    await create_report(bot, q.from_user.id, d, chat_id=q.message.chat.id)
+
+
+async def create_report(bot, uid, d, chat_id=None):
+    """Murojaatni yaratadi, fuqaroga kartochka va tashkilotga yuboradi. Bot ham, ilova (api/report) ham shuni chaqiradi."""
+    rid = db.create(uid, d)
     if d.get("region_id"):
         db.set(rid, region_id=d["region_id"], region=d["region"], district_id=d["district_id"], district=d["district"])
     sort = saralash.analyze(d["cat"], d["text"])
@@ -922,19 +1021,42 @@ async def submit(q: CallbackQuery, state: FSMContext, bot: Bot):
     r = db.get(rid)
     img = await card_bytes(bot, r)
 
+    src = " · 📱 ilovadan" if d.get("source") == "app" else ""
+
     async def to_citizen():
-        m = await bot.send_photo(q.message.chat.id, BufferedInputFile(img, f"{db.code(rid)}.jpg"),
-                                 caption=f"✅ <b>Murojaat qabul qilindi: {db.code(rid)}</b>\n\n🏢 {org_name(r)}\n"
+        m = await bot.send_photo(chat_id or uid, BufferedInputFile(img, f"{db.code(rid)}.jpg"),
+                                 caption=f"✅ <b>Murojaat qabul qilindi: {db.code(rid)}</b>{src}\n\n🏢 {org_name(r)}\n"
                                          f"📍 {r['district'] or ''}, {r['region'] or ''}\n⏱ Muddat: "
                                          f"{db.deadline(r).strftime('%d.%m.%Y %H:%M')}\n\nTashkilot javobi shu chatga keladi. "
                                          f"Qo'shimcha ma'lumot yubormoqchi bo'lsangiz — shu xabarga <b>Reply</b> qiling.\n"
                                          f"Tasdiqlasangiz +{ball_for(r)} Yashil ball.", reply_markup=main_kb())
         db.map_msg(m.chat.id, m.message_id, rid)
 
+    db.notice_add(uid, f"{db.code(rid)} qabul qilindi", f"{CATS[r['cat']]['n']} · {org_name(r)} ga yuborildi. "
+                  f"Muddat: {db.deadline(r).strftime('%d.%m.%Y %H:%M')}.", rid=rid, kind="new")
     # fuqaroga javob va tashkilotga kartochka bir vaqtda ketadi
     for res in await asyncio.gather(to_citizen(), send_to_ops(bot, r, img=img), return_exceptions=True):
         if isinstance(res, Exception):
             log.error("yuborishda xato: %s", res)
+    if r["voice"]:
+        await send_voice_ops(bot, db.get(rid))
+    return db.get(rid)
+
+
+async def send_voice_ops(bot, r):
+    """Ovozli izohni tashkilot kartochkasiga javob sifatida qo'shadi."""
+    if not r["op_chat"]:
+        return
+    kind, fid = (r["voice"].split(":", 1) + [""])[:2]
+    kw = dict(caption=f"🎙 {db.code(r['id'])} — fuqaroning ovozli izohi", reply_to_message_id=r["op_msg"])
+    if r["thread"]:
+        kw["message_thread_id"] = r["thread"]
+    try:
+        send = {"voice": bot.send_voice, "audio": bot.send_audio}.get(kind, bot.send_document)
+        m = await send(r["op_chat"], fid, **kw)
+        db.map_msg(r["op_chat"], m.message_id, r["id"])
+    except Exception as e:
+        log.warning("ovozli izoh yuborilmadi: %s", e)
 
 
 async def send_to_ops(bot, r, img=None):
@@ -1408,8 +1530,15 @@ async def citizen_reply(m: Message, bot: Bot, r):
     await react(bot, m, "👍", "✅ Tashkilotga yetkazildi.")
 
 
+def plain(t):
+    return re.sub(r"<[^>]+>", "", t or "").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+
+
 async def citizen(bot, r, text, joiners=True):
     ids = [r["user_id"]] + (db.joiners(r["id"]) if joiners else [])
+    p = plain(text).strip()
+    for uid in ids:
+        db.notice_add(uid, db.code(r["id"]), p, rid=r["id"], kind="status")
 
     async def one(uid):
         try:
@@ -1951,10 +2080,116 @@ async def watcher(bot: Bot, every=300):
         await asyncio.sleep(every)
 
 
+# Jamoatchilik nazorati: muddati o'tgan murojaatlar operatorlar guruhidagi alohida bo'limlarga tushadi
+ESC_TOPICS = {"hokimlik": ("🏛 Hokimlik nazorati", 13338331,
+                           "🏛 <b>Hokimlik nazorati</b>\nMas'ul tashkilot muddatni o'tkazib yuborgan murojaatlar (2-bosqich) shu yerga tushadi. "
+                           "Har kuni 09:00 da hisobot: hal bo'lmagan, kechikkan va kech hal qilingan murojaatlar."),
+              "xalq": ("📮 Xalq qabulxonasi", 16478047,
+                       "📮 <b>Xalq qabulxonasi</b>\nHokimlik bosqichida ham hal bo'lmagan murojaatlar (3-bosqich) shu yerga tushadi. "
+                       "Hisobotlar saytdagi «Jamoatchilik nazorati» sahifasida ham ochiq e'lon qilinadi.")}
+
+
+async def esc_thread(bot, key):
+    if OP_CHAT is None or not await check_forum(bot):
+        return None
+    t = db.topic_get(OP_CHAT, "esc_" + key)
+    if t:
+        return t
+    name, color, intro = ESC_TOPICS[key]
+    try:
+        ft = await retry(lambda: bot.create_forum_topic(OP_CHAT, name, icon_color=color))
+    except Exception as e:
+        log.warning("nazorat bo'limi ochilmadi (%s): %s", key, e)
+        return None
+    db.topic_set(OP_CHAT, "esc_" + key, ft.message_thread_id)
+    try:
+        m = await bot.send_message(OP_CHAT, intro, message_thread_id=ft.message_thread_id)
+        await bot.pin_chat_message(OP_CHAT, m.message_id, disable_notification=True)
+    except Exception:
+        pass
+    return ft.message_thread_id
+
+
+async def esc_post(bot, r, key, lvl):
+    """Muddati o'tgan murojaat kartochkasini hokimlik / xalq qabulxonasi bo'limiga yuboradi."""
+    if OP_CHAT is None:
+        return
+    thread = await esc_thread(bot, key)
+    code, c = db.code(r["id"]), CATS[r["cat"]]
+    late = db.now() - db.deadline(r)
+    link = msg_link(r["op_chat"], r["op_msg"]) if r["op_chat"] and r["op_msg"] else None
+    cap = (f"⏰ <b>{code}</b> · {c['e']} {c['n']}\n🏢 Mas'ul: <b>{org_name(r)}</b>\n"
+           + (f"📍 {r['district']}, {r['region']}\n" if r["region"] else "") +
+           f"⏱ Muddat: {db.deadline(r).strftime('%d.%m.%Y %H:%M')} · kechikish: <b>{_dur(late)}</b>\n"
+           f"📈 {lvl}-bosqich: {ESC_TXT[lvl]}\n👥 Kutayotgan fuqarolar: {len(db.joiners(r['id'])) + 1}"
+           + (f"\n<a href=\"{link}\">Tashkilotdagi kartochka</a>" if link else ""))
+    try:
+        img = await card_bytes(bot, r)
+        m = await bot.send_photo(OP_CHAT, BufferedInputFile(img, f"{code}.jpg"), caption=cap, message_thread_id=thread)
+        db.map_msg(OP_CHAT, m.message_id, r["id"])
+    except Exception as e:
+        log.warning("nazorat bo'limiga yuborilmadi: %s", e)
+
+
+def oversight_stats():
+    """Jamoatchilik nazorati: hal bo'lmagan (muddati o'tgan), kechikib hal qilingan, bosqichlar."""
+    n = db.now()
+    out = dict(open=0, overdue=0, esc2=0, esc3=0, late_done=0, ontime_done=0, worst=[])
+    for r in db.all_reports():
+        if r["status"] in ("rad",) or r["cat"] not in CATS:
+            continue
+        due = db.deadline(r)
+        if r["status"] == "hal":
+            done = db.dt(r["done_at"]) or db.dt(r["closed_at"])
+            if done and done > due:
+                out["late_done"] += 1
+            else:
+                out["ontime_done"] += 1
+            continue
+        out["open"] += 1
+        if n > due:
+            out["overdue"] += 1
+            out["worst"].append((n - due, r))
+        out["esc2"] += (r["esc"] or 0) >= 2
+        out["esc3"] += (r["esc"] or 0) >= 3
+    out["worst"].sort(key=lambda x: -x[0].total_seconds())
+    return out
+
+
+def oversight_text(o):
+    lines = [f"📊 <b>Jamoatchilik nazorati · kunlik hisobot</b> — {db.now().strftime('%d.%m.%Y')}",
+             f"🟡 Ochiq murojaatlar: <b>{o['open']}</b>",
+             f"🔴 Muddati o'tgan (hal bo'lmagan): <b>{o['overdue']}</b>",
+             f"🏛 Hokimlikka ko'tarilgan: <b>{o['esc2']}</b> · 📮 Xalq qabulxonasiga: <b>{o['esc3']}</b>",
+             f"✅ O'z vaqtida hal qilingan: <b>{o['ontime_done']}</b> · ⌛ Kechikib hal qilingan: <b>{o['late_done']}</b>"]
+    if o["worst"]:
+        lines.append("\n<b>Eng ko'p kechikkanlar:</b>")
+        for late, r in o["worst"][:5]:
+            lines.append(f"• {db.code(r['id'])} · {CATS[r['cat']]['n']} · {org_name(r)} — {_dur(late)}")
+    lines.append(f"\n🌐 Ochiq hisobot: {WEB_URL.rstrip('/')}/#nazorat" if WEB_URL.startswith("http") else "")
+    return "\n".join(x for x in lines if x is not None)
+
+
+async def daily_report(bot):
+    today = db.now().strftime("%Y-%m-%d")
+    if db.now().hour < 9 or db.kv_get("daily_report") == today or OP_CHAT is None:
+        return
+    db.kv_set("daily_report", today)
+    text = oversight_text(oversight_stats())
+    for key in ESC_TOPICS:
+        try:
+            await bot.send_message(OP_CHAT, text, message_thread_id=await esc_thread(bot, key), disable_web_page_preview=True)
+        except Exception as e:
+            log.warning("kunlik hisobot yuborilmadi (%s): %s", key, e)
+
+
 async def tick(bot: Bot):
+    await daily_report(bot)
     for r, lvl in db.overdue():
         if lvl > (r["esc"] or 0):
             db.set(r["id"], esc=lvl)
+            if lvl >= 2:
+                await esc_post(bot, db.get(r["id"]), "hokimlik" if lvl == 2 else "xalq", lvl)
             db.log(r["id"], r["status"], f"Muddat o'tdi — {lvl}-bosqich: {ESC_TXT[lvl]}")
             code = db.code(r["id"])
             reps = area_reps(r)

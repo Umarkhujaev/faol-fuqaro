@@ -171,7 +171,83 @@ function hxFig() {
 <figcaption><div class="hxc">${Object.keys(HXT).map(k => `<button class="${k === HXC ? "on" : ""}" data-a="hxc" data-v="${k}"><i class="ti ${CM[k].ic}"></i>${CM[k].n.split(":")[0]}</button>`).join("")}</div><span>${HXT[HXC]} · mas'ul: ${c.o} · muddat ${hrs(c.h)}</span></figcaption>
 <div class="hx-phone"><div class="scr" id="heroPhone"></div></div>`;
 }
+/* ================= HOMIYLAR, QO'LLANMA, HAMKORLIK, OCHIQ NAZORAT ================= */
+let PARTNERS = null;
+async function loadPartners() {
+  if (PARTNERS) return PARTNERS;
+  try { PARTNERS = (await STORE.call("partners")).items || []; } catch (e) { PARTNERS = STORE.partners() || []; }
+  return PARTNERS;
+}
+const ini2 = n => String(n || "?").trim().split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase();
+function renderStrip() {
+  const el = $("pstrip"); if (!el) return;
+  const draw = P => {
+    const items = P.length ? P.map(p => `<a class="pl" ${p.url ? `href="${esc(p.url)}" target="_blank" rel="noopener sponsored"` : ""} title="${esc(p.offer || p.name)}">${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="pli">${esc(ini2(p.name))}</span>`}<b>${esc(p.name)}</b></a>`)
+      : Array.from({ length: 6 }, (_, i) => `<a class="pl ph" href="#hamkorlik"><span class="pli"><i class="ti ${["ti-building-store", "ti-coffee", "ti-bus", "ti-device-mobile", "ti-books", "ti-plant"][i]}"></i></span><b>Sizning brendingiz</b></a>`);
+    const row = items.join("");
+    el.innerHTML = `<div class="wrap pswrap"><span class="pslbl"><i class="ti ti-leaf"></i>Yashil ballni sarflash mumkin bo'lgan homiylar</span><div class="psm"><div class="pst">${row}${row}</div></div><a class="pscta" href="#hamkorlik">Hamkor bo'ling<i class="ti ti-arrow-right"></i></a></div>`;
+  };
+  draw(PARTNERS || []); loadPartners().then(draw);
+}
+let QTAB = "bot";
+const QSTEPS = {
+  bot: [["ti-brand-telegram", "Botni oching", "@faolfuqaro_bot → «Boshlash». Birinchi marta telefon raqamingizni ulashasiz."], ["ti-scale", "Ogohlantirish bilan tanishing", "MJtK 199-modda haqidagi ogohlantirishga «Tanishdim va roziman» deysiz — bir marta."],
+    ["ti-category", "Toifani tanlang", "«📸 Muammo yuborish» → xavf yo'qligini tasdiqlang → muammo turini tanlang."], ["ti-camera", "2 ta surat", "Umumiy va yaqin ko'rinish. Ikkalasi ham majburiy, joyida olingan bo'lsin."],
+    ["ti-current-location", "Joylashuv", "«📍 Joylashuvni yuborish» tugmasi. Yaqinda shu muammo bo'lsa, bot qo'shilishni taklif qiladi."], ["ti-video", "Video — ixtiyoriy", "Oddiy video yoki dumaloq video-xabar (3–60 s). Kerak bo'lmasa — «⏭ Videosiz davom etish»."],
+    ["ti-microphone", "Izoh yoki ovoz", "Matn yozing yoki ovozli xabar yuboring, so'ng «Yuborish»."]],
+  ilova: [["ti-device-mobile", "Ilovani o'rnating", "Telefonda ilova sahifasini oching → «Ilovani telefonga o'rnatish»."], ["ti-login-2", "Telegram orqali kiring", "Botdan 6 xonali kod olasiz va ilovaga kiritasiz. Birinchi kirishda MJtK 199 ogohlantirishi."],
+    ["ti-camera-plus", "Kamera tugmasi", "Pastdagi kamera tugmasi → xavf tekshiruvi → toifa."], ["ti-camera", "Suratga oling", "Ilova kamerasi bilan yoki galereyadan: 1-surat umumiy, 2-surat yaqin."],
+    ["ti-current-location", "GPS", "Joylashuv o'zi aniqlanadi, kerak bo'lsa nuqtani xaritada to'g'rilaysiz."], ["ti-video", "Video va ovoz", "Video yozing yoki galereyadan tanlang, ovozli izohni bitta tugma bilan yozing."],
+    ["ti-bell-ringing", "Kuzating", "Qo'ng'iroqchada har bosqich: qabul, brigada, bajarildi. Nusxasi botga ham keladi."]]
+};
+function renderQollanma() {
+  $("qSteps").innerHTML = QSTEPS[QTAB].map(([ic, b, s], i) => `<li style="--i:${i}"><span class="qn2">${i + 1}</span><span class="qi"><i class="ti ${ic}"></i></span><b>${b}</b><span>${s}</span></li>`).join("");
+  document.querySelectorAll(".qtabs button").forEach(b => b.classList.toggle("on", b.dataset.v === QTAB));
+}
+const HKT = [["homiy", "ti-building-store", "#16A34A", "Homiy brend", "Yashil ball evaziga chegirma yoki sovg'a bering. Logo sayt tepasida va ilovada."],
+  ["davlat", "ti-building-community", "#3D5AFE", "Davlat tashkiloti", "Hokimlik va idoralar: murojaatlarni qabul qilish, nazorat va kunlik hisobot."],
+  ["kommunal", "ti-droplet", "#0891B2", "Kommunal korxona", "Suv, elektr, gaz, obodonlashtirish: o'z kabinetingiz va brigadalar taxtasi."],
+  ["oav", "ti-news", "#E11D48", "OAV va blogerlar", "Ochiq ma'lumot, kechikkan murojaatlar va reytinglar asosida materiallar."],
+  ["it", "ti-school", "#7C3AED", "IT va universitetlar", "Tadqiqot, AI modellar, talabalar amaliyoti va ochiq ma'lumot tahlili."],
+  ["ngo", "ti-users-group", "#D97706", "NNT va volontyorlar", "Shanbaliklar, jamoatchilik tekshiruvi va mahalla tashabbuslari."]];
+function renderHamkorlik() {
+  $("hkTypes").innerHTML = HKT.map(([k, ic, c, n, s]) => `<button class="hkt" data-a="hkpick" data-v="${k}" style="--c:${c}"><span class="hi2"><i class="ti ${ic}"></i></span><b>${n}</b><span>${s}</span><em>Ariza qoldirish<i class="ti ti-arrow-right"></i></em></button>`).join("");
+  const now2 = P => { $("hkNow").innerHTML = P.length ? `<h4>Hozirgi homiylar</h4><div class="hkp">${P.map(p => `<a ${p.url ? `href="${esc(p.url)}" target="_blank" rel="noopener sponsored"` : ""}>${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.name)}">` : `<span class="pli">${esc(ini2(p.name))}</span>`}<span><b>${esc(p.name)}</b>${p.offer ? `<small>${esc(p.offer)}</small>` : ""}</span></a>`).join("")}</div>` : `<div class="hkfirst"><i class="ti ti-sparkles"></i><span><b>Birinchi homiy bo'ling</b>Logo sayt tepasidagi qatorda va ilovada birinchi bo'lib ko'rinadi.</span></div>`; };
+  now2(PARTNERS || []); loadPartners().then(now2);
+}
+const fmtH = h => h >= 48 ? Math.round(h / 24) + " kun" : Math.round(h) + " soat";
+const escTag = e => e >= 3 ? `<span class="tag nodot t-red">Xalq qabulxonasi</span>` : e >= 2 ? `<span class="tag nodot t-amber">Hokimlik</span>` : `<span class="tag nodot t-blue">Tashkilot</span>`;
+async function renderHisobot() {
+  const K = $("nzK");
+  if (!K.dataset.on) K.innerHTML = `<div class="nzload"><span class="spin"></span>Serverdan yuklanmoqda…</div>`;
+  let j;
+  try { j = await STORE.call("oversight"); } catch (e) {
+    K.innerHTML = `<div class="nzoff"><i class="ti ti-plug-connected-x"></i><div><b>Jonli ma'lumot hozir mavjud emas</b><span>Hisobot server bilan aloqa tiklanganda shu yerda ko'rinadi. Namunaviy raqamlar ko'rsatilmaydi.</span></div></div>`;
+    $("nzOver").innerHTML = $("nzLate").innerHTML = ""; $("nzT").textContent = ""; return;
+  }
+  K.dataset.on = 1;
+  K.innerHTML = [["ti-folder-open", "#3D5AFE", j.open, "ochiq murojaat"], ["ti-alarm", "#E11D48", j.overdue, "muddati o'tgan"], ["ti-building-community", "#D97706", j.esc2, "hokimlik nazoratida"], ["ti-building-bank", "#B91C1C", j.esc3, "Xalq qabulxonasida"], ["ti-clock-exclamation", "#7C3AED", j.late_done, "kech hal qilingan"], ["ti-circle-check", "#16A34A", j.ontime_done, "o'z vaqtida hal qilingan"]]
+    .map(([ic, c, v, l]) => `<div class="nzc" style="--c:${c}"><span><i class="ti ${ic}"></i></span><b data-n="${v}">${num(v)}</b><small>${l}</small></div>`).join("");
+  $("nzT").innerHTML = `<i class="ti ti-refresh"></i> Yangilangan: ${fd(j.t)} · ma'lumot @faolfuqaro_bot bazasidan`;
+  const row = (r, late) => { const c = CM[r.c] || { n: r.c, ic: "ti-alert-circle", col: "#64748b" }; return `<div class="nzr">${catIc(c, 40)}<div><div class="t1"><b>${esc(r.id)}</b>${escTag(r.esc)}</div><span class="t2">${esc(c.n)} · ${esc(r.org || "—")}${r.dis ? " · " + esc(r.dis) : ""}</span></div><span class="lt ${late ? "y" : "r"}">${late ? "+" : ""}${fmtH(r.late_h)}<small>${late ? "kech hal" : "kechikmoqda"}</small></span></div>`; };
+  $("nzOver").innerHTML = j.overdue_list.length ? j.overdue_list.map(r => row(r, false)).join("") : `<div class="nzempty"><i class="ti ti-mood-happy"></i>Muddati o'tgan ochiq murojaat yo'q</div>`;
+  $("nzLate").innerHTML = j.late_list.length ? j.late_list.slice().reverse().map(r => row(r, true)).join("") : `<div class="nzempty"><i class="ti ti-circle-check"></i>Kech hal qilingan murojaat yo'q</div>`;
+  UI.count(K);
+}
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "hkF") return;
+  e.preventDefault();
+  const f = e.target, d = Object.fromEntries(new FormData(f).entries()), er = $("hkErr"), bt = $("hkBtn");
+  const dg = (d.phone || "").replace(/\D/g, "");
+  er.hidden = true;
+  if ((d.name || "").trim().length < 2 || (d.org || "").trim().length < 2 || dg.length < 9) { er.textContent = "Ism, tashkilot va telefon raqamini to'ldiring."; er.hidden = false; return; }
+  bt.disabled = true; bt.innerHTML = `<span class="spin" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span>Yuborilmoqda`;
+  try { await STORE.call("partner_apply", d); f.querySelectorAll(".f2,label,#hkBtn").forEach(x => x.hidden = true); $("hkOk").hidden = false; toast("Hamkorlik arizasi yuborildi", "ti-heart-handshake"); }
+  catch (x) { er.textContent = x.message; er.hidden = false; bt.disabled = false; bt.innerHTML = `<i class="ti ti-send"></i>Arizani yuborish`; }
+});
+
 function renderHome() {
+  renderStrip();
   $("hxph").innerHTML = hxFig(); phone($("heroPhone"), "track");
   $("cats").innerHTML = CATS.filter(c => !c.im).map(c => `<a class="cat ph" href="https://t.me/faolfuqaro_bot?start=cat_${c.id}" target="_blank" rel="noopener" title="Telegram botda «${c.n}» murojaatini boshlash"><div class="photo cph">${ART.scene(c.id, false, 0, { stamp: false })}<span class="tgo"><i class="ti ti-brand-telegram"></i>Botda yuborish</span></div><div><h3><i class="ti ${c.ic}" style="color:${c.col}"></i> ${c.n}</h3><p>${c.s}</p><div class="meta"><span class="tag nodot t-slate"><i class="ti ti-clock"></i>${hrs(c.h)}</span><span class="tag nodot t-green"><i class="ti ti-leaf"></i>${c.b} ball</span>${c.urgent ? `<span class="tag nodot t-red">Shoshilinch</span>` : ""}</div></div></a>`).join("")
     + `<a class="cat" href="https://t.me/faolfuqaro_bot?start=murojaat" target="_blank" rel="noopener">${catIc({ ic: "ti-layout-grid", col: "#6366F1" }, 46)}<div><h3>Yana ${CATS.filter(c => c.im).length} turdagi muammo</h3><p>${SECS.map(x => x.n).join(" · ")}</p><div class="meta"><span class="tag nodot t-blue"><i class="ti ti-brand-telegram"></i>Botda tanlash</span></div></div></a>`
@@ -411,7 +487,7 @@ function renderDash(keep) {
 }
 
 /* ================= ROUTER ================= */
-const PV = ["home", "xarita", "imtiyozlar", "lenta", "statistika", "nizom", "qonunchilik", "maxfiylik", "kirish"];
+const PV = ["home", "xarita", "imtiyozlar", "lenta", "statistika", "nizom", "qonunchilik", "maxfiylik", "kirish", "qollanma", "hamkorlik", "hisobot"];
 let LASTH = "";
 function route(keep) {
   const h = location.hash.slice(1) || (LIVE() ? "markaz" : "home"), nz = /^n\d+$/.test(h), [rl, ...tb] = h.split("-");
@@ -424,7 +500,7 @@ function route(keep) {
     $("pfoot").hidden = v === "kirish" || v === "xarita";
     document.querySelectorAll("#pnav a,.ptabs a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + v));
     document.body.classList.remove("navon"); document.body.dataset.view = v;
-    ({ home: renderHome, xarita: renderMap, imtiyozlar: renderImtiyoz, lenta: renderLenta, statistika: renderStats, nizom: renderDocs, qonunchilik: renderDocs, maxfiylik: () => {}, kirish: renderLogin })[v]();
+    ({ home: renderHome, xarita: renderMap, imtiyozlar: renderImtiyoz, lenta: renderLenta, statistika: renderStats, nizom: renderDocs, qonunchilik: renderDocs, maxfiylik: () => {}, kirish: renderLogin, qollanma: renderQollanma, hamkorlik: renderHamkorlik, hisobot: renderHisobot })[v]();
     UI.count($("v-" + v));
   }
   if (keep !== true) { if (nz) setTimeout(() => $(h)?.scrollIntoView(), 0); else if (h !== LASTH) scrollTo(0, 0); }
@@ -460,6 +536,9 @@ document.addEventListener("click", async e => {
   if (FD && !e.target.closest(".ctxd")) { FD = null; HQ = ""; renderCtx(); }
   if (!b) { if (DD && !e.target.closest(".rolebox,.tbx")) { DD = null; shell(); } return; }
   const a = b.dataset.a, id = b.dataset.id;
+  if (a === "qtab") { QTAB = b.dataset.v; renderQollanma(); return; }
+  if (a === "hkpick") { $("hkKind").value = b.dataset.v; $("hkform").scrollIntoView({ behavior: "smooth" }); setTimeout(() => document.querySelector("#hkF input[name=name]")?.focus({ preventScroll: true }), 500); return; }
+  if (a === "hkgo") { e.preventDefault(); $("hkform").scrollIntoView({ behavior: "smooth" }); return; }
   let r = id && S.R.find(x => x.id === id);
   if (a === "rolemenu" || a === "bell") { DD = DD === (a === "bell" ? "bell" : "role") ? null : (a === "bell" ? "bell" : "role"); if (a === "bell") NEWN = 0; shell(); return; }
   if (a === "mini") { UI.set("mini", !UI.st.mini); return; }

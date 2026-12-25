@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faol Fuqaro — mobil ilova</title>
+<meta name="claude:search" content="Faol Fuqaro mobile app prototype in Uzbek: an interactive phone where a resident checks for danger, picks a problem category, takes GPS-stamped photos with an AI quality check, confirms the location, sends the report, tracks its status and confirms or rejects the fix, and earns Green points for rewards. Includes a gallery of all app screens side by side. Polished iOS-style civic app in blue and violet.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4F46E5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Faol Fuqaro">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<script src="js/pwa.js" defer></script>
+<link rel="stylesheet" href="vendor/icons.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/emb.js"></script>
+</head>
+<body class="ilova">
+<div class="stagebox" id="stage">
+  <div class="lside">
+    <a class="brand" href="index.html" data-brand="mobil ilova"></a>
+    <h1>Muammoni ko'rdingizmi? 60 soniyada xabar bering</h1>
+    <p>Ilova xavfni tekshiradi, kamera orqali surat oladi, joyni aniqlaydi va murojaatni mas'ul tashkilotga muddat bilan yuboradi. Natijani siz tasdiqlaysiz.</p>
+    <div style="display:flex;gap:10px;margin-top:26px;flex-wrap:wrap"><span id="uibtnA"></span><a class="btn btn-p" href="#vitrina"><i class="ti ti-layout-grid"></i>Barcha ekranlar</a><a class="btn btn-g" href="index.html"><i class="ti ti-world"></i>Veb-portal</a></div>
+    <p class="sm" style="margin-top:26px;color:#8e99d6">Interaktiv demo: telefondagi tugmalarni bosing. Ma'lumotlar namunaviy, veb-portal bilan shu brauzerda bog'langan.</p>
+  </div>
+  <div class="device" id="device"><div class="app" id="app"></div></div>
+  <nav class="rside" id="rside"></nav>
+</div>
+<div class="vit" id="vit" hidden>
+  <a class="brand" href="#home" style="color:#fff" data-brand="mobil ilova ekranlari"></a>
+  <h1 style="margin-top:26px">Ilova ekranlari</h1><p>Fuqaro yo'li: kirishdan natijani tasdiqlash va ball olishgacha. Har bir ekranni bosib interaktiv ochish mumkin.</p>
+  <div class="vgrid" id="vgrid"></div>
+</div>
+<script src="js/geo.js"></script>
+<script src="js/map.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

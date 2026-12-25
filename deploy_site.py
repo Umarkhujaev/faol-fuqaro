@@ -1,4 +1,4 @@
-"""markazcrm.uz/faolfuqaro saytidagi JS fayllarni site_update/ dagilar bilan yangilaydi.
+"""markazcrm.uz/faolfuqaro saytini site_update/ dagi fayllar bilan yangilaydi (HTML, JS, CSS, ikonkalar, PWA).
 
 cPanel → Setup Python App → «Execute python script»: deploy_site.py
 Sayt papkasi uy papkasidan avtomatik topiladi (…/faolfuqaro/js/store.js bor joy).
@@ -41,7 +41,7 @@ for store in found:
         if name.endswith(".html"):
             path = os.path.join(site, name)
             html = open(path, encoding="utf-8").read()
-            new = re.sub(r'(js/(?:store|app|web)\.js)(\?v=\d+)?"', lambda m: m.group(1) + "?v=" + VER + '"', html)
+            new = re.sub(r'((?:js|css|vendor)/[\w.-]+\.(?:js|css))(\?v=\d+)?"', lambda m: m.group(1) + "?v=" + VER + '"', html)
             if new != html:
                 open(path, "w", encoding="utf-8").write(new)
                 print("versiya:", path)

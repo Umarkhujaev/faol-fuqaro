@@ -1,0 +1,17 @@
+{
+  "name": "Faol Fuqaro",
+  "short_name": "Faol Fuqaro",
+  "description": "Ko‘chadagi muammoni surat va joylashuv bilan yuboring — mas’ul tashkilot muddat bilan hal qiladi.",
+  "lang": "uz",
+  "start_url": "./ilova.html?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B1040",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

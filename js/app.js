@@ -23,9 +23,10 @@ const selR = () => S.R.find(r => r.id === SEL) || mine().find(r => r.st === "tas
 const ME = () => STORE.me(), AUTH = () => STORE.authed();
 let RENDER = false;
 const REAL = () => HOST && !EMB && !RENDER;
-const ball = () => ME() ? ME().ball : S.U.ball;
+const GUEST = () => STORE.live() && !ME() && !RENDER;
+const ball = () => ME() ? ME().ball : GUEST() ? 0 : S.U.ball;
 const ini = n => String(n || "F").trim().split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase();
-const uname = () => ME() ? ME().name : user.short;
+const uname = () => ME() ? ME().name : GUEST() ? "mehmon" : user.short;
 const pic = (r, after, o) => { const u = r.live ? (after ? r.pa || "" : r.p1) : ""; return u ? `<img class="rimg" src="${esc(u)}" alt="" loading="lazy">` : ART.scene(r.c, after, sdi(r), o); };
 const bell = (light = true) => { const n = STORE.unread(); return `<a class="bell${light ? "" : " dk"}" href="#notif" aria-label="Bildirishnomalar${n ? ": " + n + " ta yangi" : ""}"><i class="ti ti-bell${n ? "-ringing" : ""}"></i>${n ? `<em>${n > 9 ? "9+" : n}</em>` : STORE.live() ? "" : `<i class="d"></i>`}</a>`; };
 const lvl = b => [...LEVELS].reverse().find(l => b >= l[0]);
@@ -119,7 +120,7 @@ ${L.map(([r, m]) => { const c = CM[r.c]; return `<div class="fcard"><div class="
 V.home = () => {
   const m = mine(), wait = m.find(r => r.st === "tasdiq"), b = ball(), L = lvl(b), N = nextL(b);
   return scr("", `<div class="body"><div class="hero-a">${sb(true)}<div class="hi"><span class="av">${esc(ini(uname()))}</span><div><span>Assalomu alaykum,</span><b>${esc(uname())}</b></div>${bell()}</div>
-<div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1"><span class="pillg" style="background:rgba(255,255,255,.16)"><i class="ti ti-map-pin"></i>${user.mahalla}</span><span class="pillg" style="background:rgba(255,255,255,.16)"><i class="ti ti-cloud"></i>+4°</span></div></div>
+<div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1">${STORE.live() && !RENDER ? `<span class="pillg" style="background:rgba(255,255,255,.16)"><i class="ti ti-calendar"></i>${new Date().toLocaleDateString("uz-UZ", { day: "numeric", month: "long" })}</span><span class="pillg" style="background:rgba(255,255,255,.16)"><i class="ti ti-${ME() ? "shield-check" : "user"}"></i>${ME() ? (ME().admin ? "Administrator" : "Tasdiqlangan fuqaro") : "Kirilmagan"}</span>` : `<span class="pillg" style="background:rgba(255,255,255,.16)"><i class="ti ti-map-pin"></i>${user.mahalla}</span><span class="pillg" style="background:rgba(255,255,255,.16)"><i class="ti ti-cloud"></i>+4°</span>`}</div></div>
 <a class="ballc" href="#wallet"><span class="coin3d"><i class="ti ti-leaf"></i></span><div><b class="n">${num(b)}</b> <span class="lv">Yashil ball</span><div class="bar" style="margin-top:6px"><i style="width:${N ? Math.round((b - L[0]) / (N[0] - L[0]) * 100) : 100}%;background:linear-gradient(90deg,#22c55e,#16a34a)"></i></div><div class="lv" style="margin-top:4px">${L[1]}${N ? " · " + N[1] + " darajasigacha " + num(N[0] - b) : ""}</div></div><i class="ti ti-chevron-right" style="color:#b4bccf;font-size:22px"></i></a>
 ${(() => { const se = UI.SEASONS[UI.season()]; return `<div class="seasonA"><span class="sic"><i class="ti ${se.ic}"></i></span><div><b>${se.n} mavsumi</b><span>${se.t}</span></div></div>`; })()}
 ${STORE.live() && !AUTH() ? `<a class="loginc" href="#tg"><span class="ic"><i class="ti ti-brand-telegram"></i></span><span><b>Telegram orqali kiring</b><span>Murojaatlaringiz, ballaringiz va bildirishnomalar shu yerda</span></span><i class="ti ti-chevron-right"></i></a>` : ""}
@@ -314,7 +315,7 @@ V.wallet = () => {
   const month = Math.min(300, user.month + S.U.hist.filter(h => h.t > now() - 2 * H && h.v > 0).reduce((a, h) => a + h.v, 0));
   const chk = S.R.find(r => r.st === "hal" && !r.mine && !r.chk), earned = BADGES.filter(x => bprog(x) >= 1).length;
   const aff = REWARDS.filter(w => price(w) <= b).sort((x, y) => (y.hot || 0) - (x.hot || 0) || y.p - x.p).slice(0, 6);
-  const H2 = [...(ME() ? ME().ledger.map(x => ({ t: x.t, d: x.n, v: x.v })) : S.U.hist)].sort((a, c) => c.t - a.t).filter(h => HSEG === "all" || (HSEG === "in" ? h.v > 0 : h.v < 0)).slice(0, 8);
+  const H2 = [...(ME() ? ME().ledger.map(x => ({ t: x.t, d: x.n, v: x.v })) : GUEST() ? [] : S.U.hist)].sort((a, c) => c.t - a.t).filter(h => HSEG === "all" || (HSEG === "in" ? h.v > 0 : h.v < 0)).slice(0, 8);
   return scr("", sb() + hdr("Yashil ball", "home", `<a class="back" href="#badges" aria-label="Yutuqlar"><i class="ti ti-award"></i></a>`) + `<div class="body">
 <div class="wcard2"><div class="wt1"><span>Balans</span><span class="pillg"><i class="ti ti-shield-star"></i>${L[1]}</span></div>
 <div class="wbal"><span class="coin3d sm"><i class="ti ti-leaf"></i></span><b data-n="${b}">${num(b)}</b><span>ball</span></div>
@@ -380,7 +381,8 @@ V.badges = () => {
 <div class="bgrid">${BADGES.map(x => { const p = bprog(x), st = Object.assign({}, user.stats, { ball: b }); return `<div class="bdg ${p >= 1 ? "on" : ""}" style="--c:${x.col}"><span class="bi"><i class="ti ${p >= 1 ? x.ic : "ti-lock"}"></i></span><b>${x.n}</b><span class="xs mut">${x.s}</span>${p >= 1 ? `<span class="ok"><i class="ti ti-check"></i>Olingan</span>` : `<div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div><span class="xs mut">${num(st[x.k] || 0)} / ${num(x.g)}</span>`}</div>`; }).join("")}</div>
 <div style="height:24px"></div></div>${tabs("profile")}`);
 };
-V.profile = () => {
+V.profile = () => GUEST() ? scr("", sb() + `<div class="body"><div class="hdr"><h2 style="font-size:26px">Profil</h2>${bell(false)}</div><div class="empty" style="padding-top:40px"><i class="ti ti-user-circle"></i><b>Hisobingizga kiring</b><span class="sm mut">Telegram orqali bir martalik kod bilan — murojaatlaringiz, ballaringiz va bildirishnomalar shu yerda bo'ladi</span><a class="btn btn-p" href="#tg" style="margin-top:14px"><i class="ti ti-brand-telegram"></i>Telegram orqali kirish</a><a class="btn btn-g" href="index.html#qollanma" target="_top" style="margin-top:8px">Qo'llanma</a></div></div>` + tabs("profile")) : V.profile0();
+V.profile0 = () => {
   const b = ball(), L = lvl(b);
   const BD = BADGES.slice(0, 8).map(x => [x.ic, x.n, x.col, bprog(x) < 1]);
   return scr("", sb() + `<div class="hdr"><h2 style="font-size:26px">Profil</h2>${bell(false)}</div><div class="body">

@@ -47,3 +47,14 @@ for store in found:
             if new != html:
                 open(path, "w", encoding="utf-8").write(new)
                 print("versiya:", path)
+
+# PWA: manifest to'g'ri MIME turi bilan berilsin (mavjud .htaccess saqlanadi, faqat qator qo'shiladi)
+LINE = "AddType application/manifest+json .webmanifest"
+for store in found:
+    ht = os.path.join(os.path.dirname(os.path.dirname(store)), ".htaccess")
+    old = open(ht, encoding="utf-8").read() if os.path.exists(ht) else ""
+    if LINE not in old:
+        with open(ht, "a", encoding="utf-8") as fh:
+            fh.write(("\n" if old and not old.endswith("\n") else "") + LINE + "\n")
+        os.chmod(ht, 0o644)
+        print(".htaccess:", ht)
